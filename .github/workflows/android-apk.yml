@@ -78,6 +78,18 @@ jobs:
             exit 1
           fi
           echo "Variables públicas: $(grep -cE '^EXPO_PUBLIC_' .env)"
+          # EAS empaqueta el proyecto respetando .gitignore, así que .env no llega al build: se copian las variables
+          # al perfil "preview" de eas.json (solo en este runner, nunca se commitea).
+          node -e '
+            const fs = require("fs");
+            const env = Object.fromEntries(fs.readFileSync(".env", "utf8").split("\n")
+              .map((l) => l.trim()).filter((l) => l && !l.startsWith("#") && l.includes("="))
+              .map((l) => [l.slice(0, l.indexOf("=")).trim(), l.slice(l.indexOf("=") + 1).trim().replace(/^["\x27]|["\x27]$/g, "")]));
+            const eas = JSON.parse(fs.readFileSync("eas.json", "utf8"));
+            eas.build.preview.env = { ...(eas.build.preview.env || {}), ...env };
+            fs.writeFileSync("eas.json", JSON.stringify(eas, null, 2));
+            if (!env.EXPO_PUBLIC_API_URL) { console.error("::error::APP_DOTENV no define EXPO_PUBLIC_API_URL."); process.exit(1); }
+          '
           if [[ -n "$GOOGLE_SERVICES_JSON" ]]; then
             printf '%s\n' "$GOOGLE_SERVICES_JSON" > google-services.json
             node -e "JSON.parse(require('fs').readFileSync('google-services.json','utf8'))" \
@@ -107,6 +119,15 @@ jobs:
           # Solo dispositivos ARM: acorta el build y el APK (los emuladores x86 no son el destino).
           ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a,armeabi-v7a
         run: eas build --platform android --profile preview --local --non-interactive --output "betel-plus-v${{ steps.version.outputs.version }}.apk"
+
+      - name: Verificar la URL de la API dentro del APK
+        env:
+          APP_DOTENV: ${{ secrets.APP_DOTENV }}
+        run: |
+          API_URL=$(printf '%s\n' "$APP_DOTENV" | sed -n 's/^EXPO_PUBLIC_API_URL=//p' | tr -d '"'"'"' \r')
+          unzip -p "betel-plus-v${{ steps.version.outputs.version }}.apk" assets/index.android.bundle | strings | grep -qF "$API_URL" \
+            || { echo "::error::El APK no contiene EXPO_PUBLIC_API_URL: no podría conectarse con la API."; exit 1; }
+          echo "El APK apunta a la API configurada."
 
       - uses: actions/upload-artifact@v4
         with:
