@@ -66,3 +66,6 @@ release-notes.md
 CLAUDE.md
 AGENTS.md
 GEMINI.md
+.vercel
+.env*
+!.env.example
