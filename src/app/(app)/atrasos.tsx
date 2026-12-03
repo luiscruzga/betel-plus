@@ -11,7 +11,7 @@ import { YearSelect } from '@/features/YearSelect';
 import { errorMessage } from '@/lib/api';
 import { fmtDate, fmtNumber, fmtTime, fmtWeekday, MONTHS_SHORT } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeProvider';
-import { DataTable, DateRangeField, ErrorState, Screen, Sheet, T, type Column } from '@/ui';
+import { DataTable, DateRangeField, ErrorState, Screen, Sheet, Skeleton, T, type Column } from '@/ui';
 
 /** Minutos después de las 08:00, hora de entrada. */
 function minutesLate(time: string | null) {
@@ -24,7 +24,7 @@ export default function TardiesScreen() {
   const { c } = useTheme();
   const { active } = useActiveProfile();
   const [year, setYear] = useState<number | undefined>(undefined);
-  const { data: summary } = useSummary(active?.id, year);
+  const { data: summary, isLoading: summaryLoading } = useSummary(active?.id, year);
   const list = useListState<{ from: string | null; to: string | null }>({ sort: { key: 'occurredOn', order: 'desc' }, filters: { from: null, to: null } });
   const { data, isLoading, isFetching, error, refetch } = useTardies(active?.id, { ...list.query, year });
 
@@ -43,11 +43,11 @@ export default function TardiesScreen() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 24 }}>
         <View style={{ flexBasis: 180, flexGrow: 0, gap: 16, justifyContent: 'center' }}>
           <View>
-            <T v="figure" tabular>{data ? fmtNumber(data.summary.total) : '—'}</T>
+            {data ? <T v="figure" tabular>{fmtNumber(data.summary.total)}</T> : isLoading ? <Skeleton width={64} height={44} style={{ marginBottom: 4 }} /> : <T v="figure" tabular>—</T>}
             <T v="small" color="inkSoft">atrasos en el año</T>
           </View>
           <View>
-            <T v="figureSm" tabular>{data?.summary.averageMinutesLate != null ? `${fmtNumber(Math.round(data.summary.averageMinutesLate))} min` : '—'}</T>
+            {!data && isLoading ? <Skeleton width={84} height={28} style={{ marginBottom: 4 }} /> : <T v="figureSm" tabular>{data?.summary.averageMinutesLate != null ? `${fmtNumber(Math.round(data.summary.averageMinutesLate))} min` : '—'}</T>}
             <T v="small" color="inkSoft">tarde en promedio (desde las 08:00)</T>
           </View>
         </View>
@@ -60,6 +60,17 @@ export default function TardiesScreen() {
             <Sheet style={{ flexGrow: 2, flexBasis: 320 }}>
               <T v="h3" style={{ marginBottom: 12 }}>Por mes</T>
               <ColumnChart height={96} summary="Atrasos por mes" data={summary.tardiesByMonth.map((m) => ({ label: MONTHS_SHORT[+m.month.slice(5, 7) - 1], value: m.count, tone: 'amber' as const }))} />
+            </Sheet>
+          </>
+        ) : summaryLoading ? (
+          <>
+            <Sheet style={{ flexGrow: 1, flexBasis: 260, gap: 12 }}>
+              <Skeleton width={160} height={18} />
+              <Skeleton height={96} round={8} delay={80} />
+            </Sheet>
+            <Sheet style={{ flexGrow: 2, flexBasis: 320, gap: 12 }}>
+              <Skeleton width={90} height={18} delay={120} />
+              <Skeleton height={96} round={8} delay={200} />
             </Sheet>
           </>
         ) : null}

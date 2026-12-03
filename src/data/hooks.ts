@@ -21,8 +21,18 @@ export function useProfiles() {
   return useQuery({ queryKey: ['profiles', user?.id], queryFn: () => api.get<{ items: Profile[] }>('/v1/profiles').then((r) => r.items), enabled: isSignedIn });
 }
 
+
+/**
+ * Conserva los datos anteriores mientras carga la consulta nueva (paginar, filtrar, cambiar de periodo), pero solo
+ * si es el mismo alumno: al cambiar de alumno no se muestran sus datos y la pantalla presenta su esqueleto de carga.
+ */
+const keepSameProfile =
+  (profileId: string | null | undefined) =>
+  <T,>(prev: T | undefined, prevQuery: { queryKey: readonly unknown[] } | undefined): T | undefined =>
+    prevQuery && prevQuery.queryKey[1] === profileId ? prev : undefined;
+
 export function useSummary(profileId: string | null | undefined, year?: number) {
-  return useQuery({ queryKey: ['summary', profileId, year ?? null], queryFn: () => api.get<Summary>(`${p(profileId)}/summary`, { year }), enabled: !!profileId, placeholderData: keepPreviousData });
+  return useQuery({ queryKey: ['summary', profileId, year ?? null], queryFn: () => api.get<Summary>(`${p(profileId)}/summary`, { year }), enabled: !!profileId, placeholderData: keepSameProfile(profileId) });
 }
 
 export function usePeriods(profileId: string | null | undefined, year?: number) {
@@ -30,11 +40,11 @@ export function usePeriods(profileId: string | null | undefined, year?: number) 
 }
 
 export function useGradeMatrix(profileId: string | null | undefined, year: number | undefined, period: string | null) {
-  return useQuery({ queryKey: ['matrix', profileId, year ?? null, period], queryFn: () => api.get<GradeMatrix>(`${p(profileId)}/grades/matrix`, { year, period }), enabled: !!profileId && !!period, placeholderData: keepPreviousData });
+  return useQuery({ queryKey: ['matrix', profileId, year ?? null, period], queryFn: () => api.get<GradeMatrix>(`${p(profileId)}/grades/matrix`, { year, period }), enabled: !!profileId && !!period, placeholderData: keepSameProfile(profileId) });
 }
 
 function usePaged<T, Extra = object>(name: string, profileId: string | null | undefined, path: string, query: Query) {
-  return useQuery({ queryKey: [name, profileId, query], queryFn: () => api.get<Paged<T> & Extra>(`${p(profileId)}${path}`, query), enabled: !!profileId, placeholderData: keepPreviousData });
+  return useQuery({ queryKey: [name, profileId, query], queryFn: () => api.get<Paged<T> & Extra>(`${p(profileId)}${path}`, query), enabled: !!profileId, placeholderData: keepSameProfile(profileId) });
 }
 
 export const useGrades = (profileId: string | null | undefined, query: Query) => usePaged<Grade>('grades', profileId, '/grades', query);
@@ -63,7 +73,7 @@ export function useMessage(profileId: string | null | undefined, messageId: stri
 }
 
 export function useEvents(profileId: string | null | undefined, kind: 'event' | 'class', from: string, to: string) {
-  return useQuery({ queryKey: ['events', profileId, kind, from, to], queryFn: () => api.get<{ items: CalendarEvent[] }>(`${p(profileId)}/events`, { kind, from, to }).then((r) => r.items), enabled: !!profileId, placeholderData: keepPreviousData });
+  return useQuery({ queryKey: ['events', profileId, kind, from, to], queryFn: () => api.get<{ items: CalendarEvent[] }>(`${p(profileId)}/events`, { kind, from, to }).then((r) => r.items), enabled: !!profileId, placeholderData: keepSameProfile(profileId) });
 }
 
 export function useEventDetail(profileId: string | null | undefined, eventId: string | null | undefined) {

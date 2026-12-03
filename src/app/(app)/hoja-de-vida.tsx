@@ -13,7 +13,7 @@ import { YearSelect } from '@/features/YearSelect';
 import { errorMessage } from '@/lib/api';
 import { fmtDate, titleCase } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeProvider';
-import { DataTable, DateRangeField, Dialog, ErrorState, Field, Screen, Select, Sheet, T, Tag, type Column } from '@/ui';
+import { DataTable, DateRangeField, Dialog, ErrorState, Field, Screen, Select, Sheet, Skeleton, T, Tag, type Column } from '@/ui';
 
 const KIND = {
   positive: { label: 'Positiva', tone: 'green', icon: ThumbsUp },
@@ -62,6 +62,15 @@ export default function AnnotationsScreen() {
               { label: 'Observaciones', value: s.neutral, color: c.amber },
             ]}
           />
+        </Sheet>
+      ) : isLoading ? (
+        <Sheet style={{ maxWidth: 460, flexDirection: 'row', alignItems: 'center', gap: 24 }}>
+          <Skeleton width={132} height={132} round={66} />
+          <View style={{ flex: 1, gap: 12 }}>
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} width={`${80 - i * 12}%`} delay={i * 90} />
+            ))}
+          </View>
         </Sheet>
       ) : null}
 
