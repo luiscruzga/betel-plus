@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
-import { CalendarDays, ChevronDown, ChevronUp, Clock, ExternalLink, Mail } from 'lucide-react-native';
+import { CalendarDays, ChevronDown, ChevronUp, ClipboardList, Clock, ExternalLink, Mail } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useEventDetail, useMessage } from '@/data/hooks';
 import type { CalendarEvent, RelatedMessage } from '@/data/types';
 import { HtmlBody } from '@/features/HtmlBody';
+import { MeetingPrepDialog } from '@/features/MeetingPrepDialog';
 import { errorMessage } from '@/lib/api';
 import { fmtDate, fmtTime, titleCase, toDate, WEEKDAYS } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -29,6 +30,22 @@ export function EventDetailDialog({ profileId, eventId, preview, onClose }: { pr
   const day = event ? toDate(event.startsAt) : null;
   const time = event ? fmtTime(event.startsAt.slice(11)) : '';
   const allDay = event?.startsAt.slice(11, 16) === '00:00';
+  const [prep, setPrep] = useState(false);
+  const meeting = !!event && /reuni[oó]n de (apoderados|padres)/i.test(event.title);
+
+  if (prep && eventId && profileId) {
+    return (
+      <MeetingPrepDialog
+        profileId={profileId}
+        eventId={eventId}
+        visible
+        onClose={() => {
+          setPrep(false);
+          onClose();
+        }}
+      />
+    );
+  }
 
   return (
     <Dialog visible={!!eventId} onClose={onClose} title={event?.title ?? 'Evento'} width={640}>
@@ -57,6 +74,7 @@ export function EventDetailDialog({ profileId, eventId, preview, onClose }: { pr
               </View>
             )}
           </View>
+          {meeting ? <Button label="Preparar la reunión" icon={ClipboardList} onPress={() => setPrep(true)} style={{ alignSelf: 'flex-start' }} /> : null}
 
           {event.description ? (
             <View style={{ backgroundColor: c.sunken, borderRadius: radius.md, padding: 16, gap: 6 }}>

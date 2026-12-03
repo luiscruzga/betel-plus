@@ -5,6 +5,8 @@ import type { AppNotification, Paged } from '@/data/types';
 import { config } from '@/lib/config';
 import { KEYS, kv, secret } from '@/lib/storage';
 
+import { refreshWidget } from '@/widget/register';
+
 import { presentLocal } from './notifications';
 
 export const BACKGROUND_SYNC_TASK = 'betelplus-novedades';
@@ -19,6 +21,7 @@ const backgroundToken = () => secret.get(KEYS.sessionToken);
  */
 TaskManager.defineTask(BACKGROUND_SYNC_TASK, async () => {
   try {
+    await refreshWidget();
     if (await kv.get<string | null>(KEYS.pushToken, null)) return BackgroundTask.BackgroundTaskResult.Success;
     const token = await backgroundToken();
     if (!token) return BackgroundTask.BackgroundTaskResult.Success;

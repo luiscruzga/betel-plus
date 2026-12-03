@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { AlarmClock, Bell, CalendarDays, CheckCheck, ClipboardList, Mail, NotebookPen, type LucideIcon } from 'lucide-react-native';
+import { AlarmClock, Bell, CalendarCheck, CalendarDays, CheckCheck, ClipboardList, Mail, NotebookPen, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -21,6 +21,7 @@ const KIND: Record<NotificationKind, { label: string; icon: LucideIcon }> = {
   tardy: { label: 'Atrasos', icon: AlarmClock },
   message: { label: 'Comunicaciones', icon: Mail },
   event: { label: 'Calendario', icon: CalendarDays },
+  digest: { label: 'Resúmenes', icon: CalendarCheck },
   system: { label: 'Sistema', icon: Bell },
 };
 

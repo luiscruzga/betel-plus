@@ -5,6 +5,7 @@ import { Linking, Platform, Pressable, View } from 'react-native';
 import { useActiveProfile } from '@/data/ActiveProfile';
 import { useMessage } from '@/data/hooks';
 import { HtmlBody } from '@/features/HtmlBody';
+import { MessageTasks } from '@/features/MessageTasks';
 import { errorMessage } from '@/lib/api';
 import { fmtDateTime, titleCase } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -47,6 +48,7 @@ export default function MessageScreen() {
               {fmtDateTime(data.sentAt, { seconds: true })}
             </T>
           </View>
+          {active ? <MessageTasks profileId={active.id} message={data} /> : null}
           <Divider />
           {data.bodyHtml.trim() ? <HtmlBody html={data.bodyHtml} /> : <T color="inkSoft">Esta comunicación no trae texto.</T>}
           {data.attachments.length ? (

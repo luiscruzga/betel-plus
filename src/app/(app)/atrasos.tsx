@@ -3,9 +3,10 @@ import { View } from 'react-native';
 
 import { ColumnChart, WeekdayDots } from '@/charts';
 import { useActiveProfile } from '@/data/ActiveProfile';
-import { useSummary, useTardies } from '@/data/hooks';
+import { useSummary, useTardies, useTardyPatterns } from '@/data/hooks';
 import type { Tardy } from '@/data/types';
 import { FilterBar } from '@/features/Filters';
+import { InsightList } from '@/features/Insights';
 import { useListState } from '@/features/useListState';
 import { YearSelect } from '@/features/YearSelect';
 import { errorMessage } from '@/lib/api';
@@ -26,7 +27,8 @@ export default function TardiesScreen() {
   const [year, setYear] = useState<number | undefined>(undefined);
   const { data: summary, isLoading: summaryLoading } = useSummary(active?.id, year);
   const list = useListState<{ from: string | null; to: string | null }>({ sort: { key: 'occurredOn', order: 'desc' }, filters: { from: null, to: null } });
-  const { data, isLoading, isFetching, error, refetch } = useTardies(active?.id, { ...list.query, year });
+  const { data, isLoading, isFetching, error, refetch } = useTardies(active?.id, { ...list.query, year: year ?? summary?.year });
+  const { data: patterns } = useTardyPatterns(active?.id, year);
 
   if (!active) return null;
 
@@ -75,6 +77,35 @@ export default function TardiesScreen() {
           </>
         ) : null}
       </View>
+
+      {patterns && patterns.total > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 24 }}>
+          <Sheet style={{ flexGrow: 2, flexBasis: 320, gap: 16 }}>
+            <T v="h3">Lo que muestran los atrasos</T>
+            <InsightList items={patterns.insights.length ? patterns.insights : ['No se ve un patrón claro: los atrasos están repartidos.']} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 24 }}>
+              <View>
+                <T v="figureSm" tabular>{patterns.averageArrival ?? '—'}</T>
+                <T v="label" color="inkFaint">llegada promedio (entrada {patterns.entryTime})</T>
+              </View>
+              <View>
+                <T v="figureSm" tabular>{fmtNumber(patterns.last30)}</T>
+                <T v="label" color="inkFaint">últimos 30 días ({fmtNumber(patterns.prev30)} el mes anterior)</T>
+              </View>
+              {patterns.streakWeeks >= 2 ? (
+                <View>
+                  <T v="figureSm" tabular style={{ color: c.amber }}>{fmtNumber(patterns.streakWeeks)}</T>
+                  <T v="label" color="inkFaint">semanas seguidas con atraso</T>
+                </View>
+              ) : null}
+            </View>
+          </Sheet>
+          <Sheet style={{ flexGrow: 1, flexBasis: 260 }}>
+            <T v="h3" style={{ marginBottom: 12 }}>Cuánto tarde</T>
+            <ColumnChart height={96} summary="Atrasos según minutos de retraso" data={patterns.byDelay.map((b) => ({ label: b.label.replace(' min', ''), value: b.count, tone: 'amber' as const }))} />
+          </Sheet>
+        </View>
+      ) : null}
 
       <View style={{ gap: 16 }}>
         <FilterBar active={list.activeFilters} onReset={list.reset}>

@@ -4,14 +4,15 @@ import { View } from 'react-native';
 
 import { Donut } from '@/charts';
 import { useActiveProfile } from '@/data/ActiveProfile';
-import { useAnnotations, useSubjects, useSummary } from '@/data/hooks';
+import { useAnnotations, useAnnotationTrend, useSubjects, useSummary } from '@/data/hooks';
 import type { Annotation } from '@/data/types';
 import { FilterBar } from '@/features/Filters';
+import { InsightList, KindByMonth } from '@/features/Insights';
 import { useDebounced } from '@/features/useDebounced';
 import { useListState } from '@/features/useListState';
 import { YearSelect } from '@/features/YearSelect';
 import { errorMessage } from '@/lib/api';
-import { fmtDate, titleCase } from '@/lib/format';
+import { fmtDate, MONTHS_SHORT, titleCase } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeProvider';
 import { DataTable, DateRangeField, Dialog, ErrorState, Field, Screen, Select, Sheet, Skeleton, T, Tag, type Column } from '@/ui';
 
@@ -36,8 +37,9 @@ export default function AnnotationsScreen() {
   const { data: subjects } = useSubjects(active?.id, year);
   const list = useListState<Filters>({ sort: { key: 'notedOn', order: 'desc' }, filters: { kind: null, subject: null, q: '', from: null, to: null } });
   const q = useDebounced(list.filters.q);
-  const { data, isLoading, isFetching, error, refetch } = useAnnotations(active?.id, { ...list.query, q, year });
+  const { data, isLoading, isFetching, error, refetch } = useAnnotations(active?.id, { ...list.query, q, year: year ?? summary?.year });
   const [open, setOpen] = useState<Annotation | null>(null);
+  const { data: trend } = useAnnotationTrend(active?.id, year);
 
   if (!active) return null;
 
@@ -52,26 +54,55 @@ export default function AnnotationsScreen() {
 
   return (
     <Screen title="Hoja de vida" subtitle={`Anotaciones de ${active.alias} registradas por sus profesores.`} right={summary ? <YearSelect years={summary.years} value={year ?? summary.year} onChange={setYear} /> : null}>
-      {s ? (
-        <Sheet style={{ maxWidth: 460 }}>
-          <Donut
-            centerLabel="anotaciones"
-            slices={[
-              { label: 'Positivas', value: s.positive, color: c.green },
-              { label: 'Negativas', value: s.negative, color: c.red },
-              { label: 'Observaciones', value: s.neutral, color: c.amber },
-            ]}
-          />
-        </Sheet>
-      ) : isLoading ? (
-        <Sheet style={{ maxWidth: 460, flexDirection: 'row', alignItems: 'center', gap: 24 }}>
-          <Skeleton width={132} height={132} round={66} />
-          <View style={{ flex: 1, gap: 12 }}>
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} width={`${80 - i * 12}%`} delay={i * 90} />
-            ))}
-          </View>
-        </Sheet>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 24 }}>
+        <View style={{ flexGrow: 1, flexBasis: 300, maxWidth: 520, minWidth: 0 }}>
+          {s ? (
+            <Sheet >
+              <Donut
+                centerLabel="anotaciones"
+                slices={[
+                  { label: 'Positivas', value: s.positive, color: c.green },
+                  { label: 'Negativas', value: s.negative, color: c.red },
+                  { label: 'Observaciones', value: s.neutral, color: c.amber },
+                ]}
+              />
+            </Sheet>
+          ) : isLoading ? (
+            <Sheet style={{ flexDirection: 'row', alignItems: 'center', gap: 24 }}>
+              <Skeleton width={132} height={132} round={66} />
+              <View style={{ flex: 1, gap: 12 }}>
+                {[0, 1, 2].map((i) => (
+                  <Skeleton key={i} width={`${80 - i * 12}%`} delay={i * 90} />
+                ))}
+              </View>
+            </Sheet>
+          ) : null}
+        </View>
+        {trend && trend.byMonth.length ? (
+          <Sheet style={{ flexGrow: 2, flexBasis: 340, gap: 16 }}>
+            <T v="h3">Cómo ha cambiado</T>
+            <InsightList items={trend.insights} />
+            <KindByMonth data={trend.byMonth.slice(-10)} labels={trend.byMonth.slice(-10).map((m) => MONTHS_SHORT[+m.month.slice(5, 7) - 1])} />
+            <View style={{ flexDirection: 'row', gap: 16 }}>
+              <T v="label" style={{ color: c.green }}>▲ positivas</T>
+              <T v="label" style={{ color: c.red }}>▼ negativas</T>
+            </View>
+          </Sheet>
+        ) : null}
+      </View>
+
+      {trend && trend.bySubject.length ? (
+        <View>
+          <T v="h3" style={{ marginBottom: 4 }}>Por asignatura</T>
+          {trend.bySubject.map((r) => (
+            <View key={r.subjectName} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.rule }}>
+              <T v="small" style={{ flex: 1 }} numberOfLines={1}>{titleCase(r.subjectName)}</T>
+              <T v="smallStrong" tabular style={{ color: c.green, width: 36, textAlign: 'right' }} accessibilityLabel={`${r.positive} positivas`}>{r.positive ? `+${r.positive}` : '0'}</T>
+              <T v="smallStrong" tabular style={{ color: c.red, width: 36, textAlign: 'right' }} accessibilityLabel={`${r.negative} negativas`}>{r.negative ? `−${r.negative}` : '0'}</T>
+              <T v="smallStrong" tabular style={{ color: c.amber, width: 36, textAlign: 'right' }} accessibilityLabel={`${r.neutral} observaciones`}>{r.neutral}</T>
+            </View>
+          ))}
+        </View>
       ) : null}
 
       <View style={{ gap: 16 }}>

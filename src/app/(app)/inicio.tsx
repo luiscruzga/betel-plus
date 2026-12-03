@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { ArrowRight } from 'lucide-react-native';
+import { ArrowRight, CalendarCheck, Goal } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -117,6 +117,11 @@ export default function HomeScreen() {
           </T>
         </View>
       ) : null}
+
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Button label="Mi semana" icon={CalendarCheck} variant="secondary" size="sm" onPress={() => router.push('/semana')} />
+        <Button label="Rendimiento y metas" icon={Goal} variant="secondary" size="sm" onPress={() => router.push('/rendimiento')} />
+      </View>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: isPhone ? 24 : 32 }}>
         <Block index={0} basis={300} grow={0}>

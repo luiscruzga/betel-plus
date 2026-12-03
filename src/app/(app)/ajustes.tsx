@@ -182,6 +182,21 @@ export default function SettingsScreen() {
       ) : null}
 
       {s ? (
+        <Group title="Resúmenes" hint="Un solo aviso con lo importante, en vez de revisar sección por sección.">
+          <View>
+            <Toggle label="Mañana toca" description="La noche anterior a cada día de clases: evaluaciones, qué llevar y pendientes que vencen." value={s.digestTomorrow} onChange={(v) => patch({ digestTomorrow: v })} />
+            <Toggle label="Resumen de la semana" description="El domingo: evaluaciones y eventos de la semana, pendientes, comunicaciones sin leer y lo que pasó la semana anterior." value={s.digestWeekly} onChange={(v) => patch({ digestWeekly: v })} />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end', opacity: s.digestTomorrow || s.digestWeekly ? 1 : 0.5 }} pointerEvents={s.digestTomorrow || s.digestWeekly ? 'auto' : 'none'}>
+            <TimeField label="Hora de los resúmenes" value={s.digestTime} onChange={(v) => v && patch({ digestTime: v })} minuteStep={15} clearable={false} style={{ flexGrow: 1, flexBasis: 160, maxWidth: 220 }} />
+            <T v="small" color="inkSoft" style={{ flex: 1, minWidth: 200, paddingBottom: 12 }}>
+              Llegan desde esa hora, con un margen de hasta media hora.
+            </T>
+          </View>
+        </Group>
+      ) : null}
+
+      {s ? (
         <Group title="Horas de silencio" hint="En ese tramo guardamos las novedades y no hacemos sonar el teléfono.">
           <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
             <TimeField label="Desde" value={s.quietFrom} onChange={(v) => patch({ quietFrom: v })} minuteStep={15} style={{ flexGrow: 1, flexBasis: 160, maxWidth: 220 }} />

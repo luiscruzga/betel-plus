@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useAuth } from '@/auth';
 import { api, type Query } from '@/lib/api';
 
-import type { AdminStats, AdminUser, Annotation, AppNotification, AuditEntry, CalendarEvent, Grade, GradeDetail, GradeMatrix, Me, Message, MessageDetail, Paged, Period, Profile, PublicConfig, Role, Settings, Summary, Tardy, User, EventDetail } from './types';
+import type { AdminStats, AdminUser, Agenda, Annotation, AnnotationTrend, AppNotification, AuditEntry, CalendarEvent, CalendarLink, Grade, GradeDetail, GradeMatrix, Insights, Me, MeetingPrep, Message, MessageDetail, MessageTask, Paged, Period, Profile, PublicConfig, Report, Role, Settings, Summary, Tardy, TardyPatterns, User, EventDetail } from './types';
 
 const p = (id: string | null | undefined) => `/v1/profiles/${id}`;
 
@@ -84,6 +84,69 @@ export function useSubjects(profileId: string | null | undefined, year?: number)
   return useQuery({ queryKey: ['subjects', profileId, year ?? null], queryFn: () => api.get<{ items: { name: string; parentName: string | null }[] }>(`${p(profileId)}/subjects`, { year }).then((r) => r.items), enabled: !!profileId, staleTime: 3_600_000 });
 }
 
+// ── Rendimiento, patrones y agenda ───────────────────────────────────────────
+
+export function useInsights(profileId: string | null | undefined, year?: number) {
+  return useQuery({ queryKey: ['insights', profileId, year ?? null], queryFn: () => api.get<Insights>(`${p(profileId)}/insights`, { year }), enabled: !!profileId, placeholderData: keepSameProfile(profileId) });
+}
+
+export function useSetGoal(profileId: string | null | undefined, year?: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { subjectName: string; target: number | null }) => api.put<Insights>(`${p(profileId)}/goals`, { ...input, year }),
+    onSuccess: (data) => {
+      qc.setQueryData(['insights', profileId, year ?? null], data);
+      qc.invalidateQueries({ queryKey: ['insights', profileId] });
+    },
+  });
+}
+
+export function useTardyPatterns(profileId: string | null | undefined, year?: number) {
+  return useQuery({ queryKey: ['tardyPatterns', profileId, year ?? null], queryFn: () => api.get<TardyPatterns>(`${p(profileId)}/tardies/patterns`, { year }), enabled: !!profileId, placeholderData: keepSameProfile(profileId) });
+}
+
+export function useAnnotationTrend(profileId: string | null | undefined, year?: number) {
+  return useQuery({ queryKey: ['annotationTrend', profileId, year ?? null], queryFn: () => api.get<AnnotationTrend>(`${p(profileId)}/annotations/trend`, { year }), enabled: !!profileId, placeholderData: keepSameProfile(profileId) });
+}
+
+export function useAgenda(profileId: string | null | undefined) {
+  return useQuery({ queryKey: ['agenda', profileId], queryFn: () => api.get<Agenda>(`${p(profileId)}/agenda`), enabled: !!profileId, placeholderData: keepSameProfile(profileId) });
+}
+
+export function useMeetingPrep(profileId: string | null | undefined, eventId: string | null | undefined, enabled = true) {
+  return useQuery({ queryKey: ['meetingPrep', profileId, eventId ?? null], queryFn: () => api.get<MeetingPrep>(`${p(profileId)}/meeting-prep`, { eventId }), enabled: !!profileId && enabled });
+}
+
+/** El informe se pide al momento de generarlo, no queda en caché. */
+export function fetchReport(profileId: string, query: { year?: number; period?: string }) {
+  return api.get<Report>(`${p(profileId)}/report`, query);
+}
+
+export function useSetTask(profileId: string | null | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ messageId, ...body }: { messageId: string; status: MessageTask['status'] | null; label?: string; dueOn?: string | null }) => api.patch<Message>(`${p(profileId)}/messages/${messageId}/task`, body),
+    onSuccess: (msg) => {
+      qc.setQueriesData<MessageDetail>({ queryKey: ['message', profileId, msg.id] }, (old) => (old ? { ...old, task: msg.task } : old));
+      qc.invalidateQueries({ queryKey: ['messages', profileId] });
+      qc.invalidateQueries({ queryKey: ['agenda', profileId] });
+    },
+  });
+}
+
+export function useCalendarLink(profileId: string | null | undefined, enabled = true) {
+  return useQuery({ queryKey: ['calendarLink', profileId], queryFn: () => api.get<CalendarLink>(`${p(profileId)}/calendar-link`), enabled: !!profileId && enabled });
+}
+
+export function useCalendarLinkActions(profileId: string | null | undefined) {
+  const qc = useQueryClient();
+  const set = (data: CalendarLink) => qc.setQueryData(['calendarLink', profileId], data);
+  return {
+    create: useMutation({ mutationFn: () => api.post<CalendarLink>(`${p(profileId)}/calendar-link`), onSuccess: set }),
+    remove: useMutation({ mutationFn: () => api.del<void>(`${p(profileId)}/calendar-link`), onSuccess: () => set({ url: null, webcalUrl: null }) }),
+  };
+}
+
 // ── Notificaciones ────────────────────────────────────────────────────────────
 
 export function useNotifications(query: Query) {
@@ -110,7 +173,7 @@ export function useMarkRead() {
 // ── Perfiles ──────────────────────────────────────────────────────────────────
 
 function invalidateProfileData(qc: ReturnType<typeof useQueryClient>, profileId?: string) {
-  for (const key of ['summary', 'matrix', 'grades', 'annotations', 'tardies', 'messages', 'events', 'periods', 'subjects']) {
+  for (const key of ['summary', 'matrix', 'grades', 'annotations', 'tardies', 'messages', 'events', 'periods', 'subjects', 'insights', 'tardyPatterns', 'annotationTrend', 'agenda', 'meetingPrep']) {
     qc.invalidateQueries({ queryKey: profileId ? [key, profileId] : [key] });
   }
   qc.invalidateQueries({ queryKey: ['profiles'] });

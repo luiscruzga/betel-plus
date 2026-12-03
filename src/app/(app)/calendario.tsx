@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { CalendarPlus, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -7,6 +7,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useActiveProfile } from '@/data/ActiveProfile';
 import { useEvents } from '@/data/hooks';
 import type { CalendarEvent } from '@/data/types';
+import { CalendarLinkDialog } from '@/features/CalendarLinkDialog';
 import { EventDetailDialog } from '@/features/EventDetailDialog';
 import { EventRow } from '@/features/EventRow';
 import { errorMessage } from '@/lib/api';
@@ -227,10 +228,20 @@ function WeekView({ profileId }: { profileId: string }) {
 export default function CalendarScreen() {
   const { active } = useActiveProfile();
   const [tab, setTab] = useState<'eventos' | 'horario'>('eventos');
+  const [subscribe, setSubscribe] = useState(false);
   if (!active) return null;
   return (
-    <Screen title="Calendario" subtitle={`Pruebas, eventos y horario de ${titleCase(active.courseName) || 'su curso'}.`} right={<Segmented options={[{ value: 'eventos', label: 'Eventos' }, { value: 'horario', label: 'Horario' }]} value={tab} onChange={setTab} />}>
+    <Screen
+      title="Calendario"
+      subtitle={`Pruebas, eventos y horario de ${titleCase(active.courseName) || 'su curso'}.`}
+      right={
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Segmented options={[{ value: 'eventos', label: 'Eventos' }, { value: 'horario', label: 'Horario' }]} value={tab} onChange={setTab} />
+          <IconButton icon={CalendarPlus} label="Agregar a tu calendario" onPress={() => setSubscribe(true)} />
+        </View>
+      }>
       {tab === 'eventos' ? <MonthView profileId={active.id} /> : <WeekView profileId={active.id} />}
+      <CalendarLinkDialog profileId={active.id} alias={active.alias} visible={subscribe} onClose={() => setSubscribe(false)} />
     </Screen>
   );
 }

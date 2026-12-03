@@ -1,22 +1,24 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Search } from 'lucide-react-native';
+import { Printer, Search } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
 import { DumbbellChart, Radar, Sparkline } from '@/charts';
 import { useActiveProfile } from '@/data/ActiveProfile';
-import { useGradeMatrix, useGrades, useSubjects, useSummary } from '@/data/hooks';
+import { fetchReport, useGradeMatrix, useGrades, useSubjects, useSummary } from '@/data/hooks';
 import type { Grade, SubjectRow } from '@/data/types';
 import { FilterBar } from '@/features/Filters';
 import { GradeDetailDialog } from '@/features/GradeDetailDialog';
+import { reportHtml } from '@/features/report';
 import { useDebounced } from '@/features/useDebounced';
 import { useListState } from '@/features/useListState';
 import { YearSelect } from '@/features/YearSelect';
 import { errorMessage } from '@/lib/api';
+import { printHtml } from '@/services/print';
 import { fmtDate, fmtGrade, titleCase } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeProvider';
-import { DataTable, DateRangeField, EmptyState, ErrorState, Field, GradeMark, Screen, Segmented, Select, Sheet, Skeleton, T, Tag, Toggle, useLayout, type Column } from '@/ui';
+import { Button, DataTable, DateRangeField, EmptyState, ErrorState, Field, GradeMark, Screen, Segmented, Select, Sheet, Skeleton, T, Tag, Toggle, useFeedback, useLayout, type Column } from '@/ui';
 
 type View_ = 'libreta' | 'listado';
 
@@ -68,11 +70,29 @@ function Libreta({ profileId, year }: { profileId: string; year: number | undefi
   }, [periods, period]);
 
   const matrix = useGradeMatrix(profileId, year, period && period !== 'annual' ? period : null);
+  const { toast } = useFeedback();
+  const [printing, setPrinting] = useState(false);
+  const printReport = async () => {
+    setPrinting(true);
+    try {
+      const report = await fetchReport(profileId, { year, period: period ?? undefined });
+      await printHtml(reportHtml(report));
+    } catch (e) {
+      toast(errorMessage(e, 'No pudimos generar el informe.'), 'error');
+    } finally {
+      setPrinting(false);
+    }
+  };
   const options = [...periods.map((p) => ({ value: p.betelId, label: titleCase(p.name).replace('Semestre', 'sem.') })), { value: 'annual', label: 'Año' }];
 
   return (
     <View style={{ gap: 20 }}>
-      {periods.length ? <Segmented options={options} value={period ?? options[0].value} onChange={setPeriod} /> : null}
+      {periods.length ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <Segmented options={options} value={period ?? options[0].value} onChange={setPeriod} />
+          <Button label="Informe PDF" icon={Printer} variant="secondary" size="sm" loading={printing} onPress={() => void printReport()} />
+        </View>
+      ) : null}
 
       {period === 'annual' && summary ? (
         <Animated.View entering={FadeIn.duration(240)} style={{ gap: 24 }}>

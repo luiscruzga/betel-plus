@@ -32,21 +32,24 @@ function FieldButton({ label, text, placeholder, icon: Icon, onPress, onClear, s
           {label}
         </T>
       ) : null}
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={`${label ?? placeholder}: ${text ?? 'sin definir'}`}
-        style={(s) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 14, borderWidth: 1, borderRadius: radius.md, borderColor: c.line, backgroundColor: c.surface }, (s as { hovered?: boolean }).hovered && { borderColor: c.inkFaint }]}>
-        <Icon size={18} color={c.inkFaint} strokeWidth={1.9} />
-        <T color={text ? 'ink' : 'inkFaint'} style={{ flex: 1 }} tabular>
-          {text ?? placeholder}
-        </T>
+      {/* El botón de quitar va encima del campo, no dentro: en la web un <button> no puede contener otro. */}
+      <View style={{ position: 'relative', justifyContent: 'center' }}>
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`${label ?? placeholder}: ${text ?? 'sin definir'}`}
+          style={(s) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingLeft: 14, paddingRight: text && onClear ? 44 : 14, borderWidth: 1, borderRadius: radius.md, borderColor: c.line, backgroundColor: c.surface }, (s as { hovered?: boolean }).hovered && { borderColor: c.inkFaint }]}>
+          <Icon size={18} color={c.inkFaint} strokeWidth={1.9} />
+          <T color={text ? 'ink' : 'inkFaint'} style={{ flex: 1 }} tabular>
+            {text ?? placeholder}
+          </T>
+        </Pressable>
         {text && onClear ? (
-          <Pressable onPress={onClear} hitSlop={10} accessibilityLabel="Quitar fecha" accessibilityRole="button">
+          <Pressable onPress={onClear} hitSlop={10} accessibilityLabel="Quitar fecha" accessibilityRole="button" style={{ position: 'absolute', right: 8, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
             <X size={16} color={c.inkFaint} />
           </Pressable>
         ) : null}
-      </Pressable>
+      </View>
     </View>
   );
 }
