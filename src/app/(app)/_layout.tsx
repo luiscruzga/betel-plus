@@ -2,6 +2,7 @@ import { Redirect, Stack, usePathname } from 'expo-router';
 
 import { useAuth } from '@/auth';
 import { ActiveProfileProvider, useActiveProfile } from '@/data/ActiveProfile';
+import { NameRequired } from '@/features/auth/NameRequired';
 import { NotificationWatcher } from '@/features/NotificationWatcher';
 import { AutoUpdateCheck } from '@/features/UpdatePrompt';
 import { AppShell } from '@/shell/AppShell';
@@ -27,9 +28,11 @@ function Gate() {
 }
 
 export default function AppLayout() {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, user } = useAuth();
   if (!isLoaded) return <FullScreenLoader />;
   if (!isSignedIn) return <Redirect href="/ingresar" />;
+  // Primer ingreso: sin nombre y apellido no se entra a la app.
+  if (!user?.firstName.trim() || !user.lastName.trim()) return <NameRequired />;
   return (
     <ActiveProfileProvider>
       <Gate />
