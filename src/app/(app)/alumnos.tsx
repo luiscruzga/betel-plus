@@ -9,7 +9,7 @@ import { useAuth } from '@/auth';
 import { useCreateProfile, useDeleteProfile, useSyncProfile, useUpdateProfile } from '@/data/hooks';
 import type { Profile } from '@/data/types';
 import { AvatarPicker } from '@/features/AvatarPicker';
-import { emptyPortalForm, PortalFields, portalHost, validatePortalForm } from '@/features/PortalFields';
+import { emptyPortalForm, PortalFields, portalHost, portalPassword, validatePortalForm } from '@/features/PortalFields';
 import { errorMessage } from '@/lib/api';
 import { fmtAgo, fmtRunBody, titleCase } from '@/lib/format';
 import { getCurrentCoords } from '@/services/location';
@@ -53,7 +53,7 @@ function AddProfileDialog({ visible, onClose }: { visible: boolean; onClose: () 
     if (invalid) return setError(invalid);
     setError(null);
     try {
-      const profile = await create.mutateAsync({ schoolHost: portalHost(form), username: form.username, password: form.password, alias: alias.trim() || undefined, color });
+      const profile = await create.mutateAsync({ schoolHost: portalHost(form), username: form.username, password: portalPassword(form), alias: alias.trim() || undefined, color });
       setActive(profile.id);
       toast(`${profile.alias} quedó agregado. Estamos trayendo sus datos.`, 'success');
       setForm(emptyPortalForm);

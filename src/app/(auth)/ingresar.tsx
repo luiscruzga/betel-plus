@@ -4,7 +4,7 @@ import { Linking, View } from 'react-native';
 
 import { useAuth } from '@/auth';
 import { AuthFrame } from '@/features/auth/AuthFrame';
-import { emptyPortalForm, PortalFields, portalHost, validatePortalForm } from '@/features/PortalFields';
+import { emptyPortalForm, PortalFields, portalHost, portalPassword, validatePortalForm } from '@/features/PortalFields';
 import { errorMessage } from '@/lib/api';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button, T } from '@/ui';
@@ -25,7 +25,7 @@ export default function SignInScreen() {
     setError(null);
     try {
       // La primera vez la API trae todos los datos del alumno desde el portal: puede tardar unos segundos.
-      await signIn({ schoolHost: host, username: form.username, password: form.password });
+      await signIn({ schoolHost: host, username: form.username, password: portalPassword(form) });
     } catch (e) {
       setError(errorMessage(e, 'No pudimos entrar al portal con esos datos.'));
     } finally {
@@ -34,7 +34,7 @@ export default function SignInScreen() {
   };
 
   return (
-    <AuthFrame title="Ingresar" subtitle="Con el mismo usuario y clave con que entras al portal de tu colegio.">
+    <AuthFrame title="Ingresar" subtitle="Con el mismo usuario con que entras al portal de tu colegio: el RUN del alumno.">
       <View style={{ gap: 18 }}>
         <PortalFields form={form} onChange={(next) => { setForm(next); if (error) setError(null); }} onSubmit={submit} error={error} />
         <Button label={busy ? 'Conectando con el portal' : 'Ingresar'} onPress={submit} loading={busy} block />
