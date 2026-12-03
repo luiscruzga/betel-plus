@@ -49,10 +49,10 @@ function Nav({ scrollY, onTheme }: { scrollY: SharedValue<number>; onTheme: (e: 
         <View style={{ flex: 1 }} />
         <IconButton icon={name === 'dark' ? Sun : Moon} label={name === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'} onPress={onTheme} />
         {isSignedIn ? (
-          <Button label="Ir a mi libreta" size="sm" onPress={() => router.push('/inicio')} />
+          <Button label="Ir a mi libreta" size="sm" onPress={() => router.push('/inicio')} style={{ alignSelf: 'center' }} />
         ) : (
           <>
-            <Button label="Ingresar" size="sm" onPress={() => router.push('/ingresar')} />
+            <Button label="Ingresar" size="sm" onPress={() => router.push('/ingresar')} style={{ alignSelf: 'center' }} />
           </>
         )}
       </View>
