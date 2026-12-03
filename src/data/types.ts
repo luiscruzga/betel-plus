@@ -98,6 +98,18 @@ export type GradeDetail = {
 };
 export type Me = { user: User; settings: Settings; profilesCount: number; unreadNotifications: number };
 export type PublicConfig = { webPushPublicKey: string | null; schools: { host: string; name: string }[] };
-export type AdminUser = User & { profilesCount: number };
+export type AdminProfile = {
+  id: string;
+  alias: string;
+  studentName: string;
+  courseName: string;
+  schoolHost: string;
+  color: string;
+  avatar: string | null;
+  lastSyncAt: string | null;
+  lastSyncStatus: 'never' | 'ok' | 'error' | 'running';
+  lastSyncError: string | null;
+};
+export type AdminUser = User & { profilesCount: number; profiles: AdminProfile[] };
 export type AdminStats = { users: number; profiles: number; notifications7d: number; syncErrors: number; byRole: { role: Role; count: number }[]; signupsByDay: { day: string; count: number }[] };
 export type AuditEntry = { id: string; actorId: string; actorUsername?: string | null; action: string; targetId: string | null; detail: Record<string, unknown>; createdAt: string };

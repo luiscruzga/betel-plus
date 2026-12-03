@@ -112,7 +112,7 @@ Recordatorios: cada 5 minutos (y en `POST /v1/internal/sync-all`) la API revisa 
 
 ## Administración (rol `admin`)
 
-- `GET /v1/admin/users` paginada. Filtros: `q` (nombre o usuario), `role`. Orden: `createdAt` (defecto desc), `lastSeenAt`, `username`, `firstName`, `role`. Cada item: `User & { profilesCount: number }`.
+- `GET /v1/admin/users` paginada. Filtros: `q` (nombre o usuario), `role`. Orden: `createdAt` (defecto desc), `lastSeenAt`, `username`, `firstName`, `role`. Cada item: `User & { profilesCount: number, profiles: AdminProfile[] }`, con `AdminProfile = { id, alias, studentName, courseName, schoolHost, color, avatar, lastSyncAt, lastSyncStatus, lastSyncError }` (sin credenciales ni RUN).
 - `PATCH /v1/admin/users/:id` `{ role }` → `User`. No permite quitarse a sí mismo el rol admin ni dejar el sistema sin administradores (409).
 - `GET /v1/admin/stats` → `{ users, profiles, notifications7d, syncErrors, byRole: { role, count }[], signupsByDay: { day, count }[] }`.
 - `GET /v1/admin/audit` paginada, orden `createdAt desc`.

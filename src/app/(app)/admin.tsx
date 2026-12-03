@@ -5,12 +5,12 @@ import { View } from 'react-native';
 
 import { ColumnChart, Donut } from '@/charts';
 import { useAdminAudit, useAdminStats, useAdminUsers, useMe, useSetRole } from '@/data/hooks';
-import type { AdminUser, AuditEntry, Role } from '@/data/types';
+import type { AdminProfile, AdminUser, AuditEntry, Role } from '@/data/types';
 import { FilterBar } from '@/features/Filters';
 import { useDebounced } from '@/features/useDebounced';
 import { useListState } from '@/features/useListState';
 import { errorMessage } from '@/lib/api';
-import { fmtDate, fmtInstant, fmtNumber, fmtRunBody } from '@/lib/format';
+import { fmtAgo, fmtDate, fmtInstant, fmtNumber, fmtRunBody, titleCase } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Avatar, Button, DataTable, Dialog, ErrorState, Field, FullScreenLoader, Screen, Segmented, Select, Sheet, T, Tag, useFeedback, type Column } from '@/ui';
 
@@ -21,6 +21,54 @@ const ROLES: { value: Role; label: string; hint: string }[] = [
 ];
 const roleLabel = (r: Role) => ROLES.find((x) => x.value === r)?.label ?? r;
 const roleTone = (r: Role) => (r === 'admin' ? 'red' : r === 'viewer' ? 'neutral' : 'blue') as 'red' | 'neutral' | 'blue';
+
+/** Avatares superpuestos de los alumnos de un usuario, con el total al lado. */
+function StudentStack({ profiles, total }: { profiles: AdminProfile[]; total: number }) {
+  const { c } = useTheme();
+  if (total === 0) return <T v="small" color="inkFaint">Sin alumnos</T>;
+  const shown = profiles.slice(0, 3);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} accessibilityLabel={`${total} ${total === 1 ? 'alumno' : 'alumnos'}: ${profiles.map((p) => p.alias).join(', ')}`}>
+      <View style={{ flexDirection: 'row' }}>
+        {shown.map((p, i) => (
+          <View key={p.id} style={{ marginLeft: i === 0 ? 0 : -8, borderRadius: 999, borderWidth: 2, borderColor: c.surface }}>
+            <Avatar uri={p.avatar} name={p.alias} size={26} colorKey={p.color} />
+          </View>
+        ))}
+      </View>
+      <T v="small" color="inkSoft" numberOfLines={1} style={{ flexShrink: 1 }}>
+        {profiles.map((p) => p.alias).join(', ')}
+      </T>
+    </View>
+  );
+}
+
+/** Fila de un alumno en el detalle del usuario: nombre, curso, colegio y estado de su sincronización. */
+function StudentRow({ p }: { p: AdminProfile }) {
+  const { c } = useTheme();
+  const school = p.schoolHost === 'demo' ? 'Demostración' : p.schoolHost;
+  const sync =
+    p.lastSyncStatus === 'error' ? { label: 'Error al sincronizar', tone: 'red' as const }
+    : p.lastSyncStatus === 'running' ? { label: 'Sincronizando', tone: 'blue' as const }
+    : p.lastSyncStatus === 'never' ? { label: 'Sin sincronizar', tone: 'neutral' as const }
+    : null;
+  return (
+    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingVertical: 12, borderTopWidth: 1, borderTopColor: c.line }}>
+      <Avatar uri={p.avatar} name={p.alias} size={36} colorKey={p.color} />
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <T v="smallStrong" numberOfLines={1}>{p.alias}</T>
+        <T v="small" color="inkSoft" numberOfLines={1}>{titleCase(p.studentName) || 'Nombre pendiente'}</T>
+        <T v="small" color="inkFaint" numberOfLines={1}>
+          {titleCase(p.courseName) || 'Sin curso'} · {school}
+        </T>
+        {p.lastSyncStatus === 'error' && p.lastSyncError ? (
+          <T v="small" style={{ color: c.red }} numberOfLines={2}>{p.lastSyncError}</T>
+        ) : null}
+      </View>
+      {sync ? <Tag label={sync.label} tone={sync.tone} /> : <T v="small" color="inkFaint" tabular>{fmtAgo(p.lastSyncAt)}</T>}
+    </View>
+  );
+}
 
 const ACTIONS: Record<string, string> = {
   'user.role_change': 'Cambió un rol',
@@ -66,7 +114,7 @@ function Users({ meId }: { meId: string }) {
     ) },
     { key: 'username', title: 'Usuario del portal', width: 240, sortKey: 'username', render: (u) => <T v="small" color="inkSoft" numberOfLines={1} tabular>{login(u)}</T> },
     { key: 'role', title: 'Rol', width: 150, sortKey: 'role', render: (u) => <Tag label={roleLabel(u.role)} tone={roleTone(u.role)} /> },
-    { key: 'profiles', title: 'Alumnos', width: 110, align: 'right', render: (u) => <T v="small" tabular>{fmtNumber(u.profilesCount)}</T> },
+    { key: 'profiles', title: 'Alumnos', width: 260, minWidth: 140, render: (u) => <StudentStack profiles={u.profiles ?? []} total={u.profilesCount} /> },
     { key: 'createdAt', title: 'Alta', width: 130, sortKey: 'createdAt', render: (u) => <T v="small" tabular>{fmtDate(u.createdAt)}</T> },
     { key: 'lastSeenAt', title: 'Última visita', width: 190, sortKey: 'lastSeenAt', render: (u) => <T v="small" color="inkSoft" tabular>{fmtInstant(u.lastSeenAt)}</T> },
   ];
@@ -100,6 +148,9 @@ function Users({ meId }: { meId: string }) {
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T v="bodyStrong" numberOfLines={1}>{name(u)}</T>
                 <T v="small" color="inkSoft" numberOfLines={1} tabular>{login(u)}</T>
+                <View style={{ marginTop: 6 }}>
+                  <StudentStack profiles={u.profiles ?? []} total={u.profilesCount} />
+                </View>
               </View>
               <Tag label={roleLabel(u.role)} tone={roleTone(u.role)} />
             </View>
@@ -117,6 +168,12 @@ function Users({ meId }: { meId: string }) {
             <Button label="Guardar rol" onPress={save} loading={setRole.isPending} disabled={!editing || role === editing.role || editing.id === meId} />
           </>
         }>
+        <View>
+          <T v="h3" style={{ marginBottom: 4 }}>
+            {editing ? `${fmtNumber(editing.profilesCount)} ${editing.profilesCount === 1 ? 'alumno' : 'alumnos'}` : ''}
+          </T>
+          {editing?.profiles?.length ? editing.profiles.map((p) => <StudentRow key={p.id} p={p} />) : <T v="small" color="inkSoft">Este usuario aún no tiene alumnos.</T>}
+        </View>
         {editing?.id === meId ? null : <Select label="Rol" value={role} onChange={setRoleValue} options={ROLES} />}
         <T v="small" color="inkSoft">
           {editing?.id === meId ? 'No puedes cambiar tu propio rol: pídeselo a otro administrador.' : 'El cambio se aplica de inmediato y queda en la auditoría.'}
