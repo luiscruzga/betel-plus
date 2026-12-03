@@ -1,0 +1,141 @@
+/* Superficies del navegador que React Native Web no tematiza. Las variables las fija ThemeProvider. */
+:root {
+  --bp-bg: #f5f2ea;
+  --bp-ink: #16223f;
+  --bp-line: #d9d3c4;
+  --bp-blue: #1f3fbf;
+  --bp-mark: #ffdd55;
+  --bp-mark-ink: #3a2e00;
+  --bp-faint: #687290;
+}
+
+html,
+body {
+  background-color: var(--bp-bg);
+  color: var(--bp-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior-y: none;
+}
+
+::selection {
+  background: var(--bp-mark);
+  color: var(--bp-mark-ink);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--bp-line) transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--bp-line);
+  border-radius: 999px;
+  border: 2px solid var(--bp-bg);
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--bp-faint);
+}
+
+input,
+textarea {
+  caret-color: var(--bp-blue);
+  outline: none;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--bp-faint);
+  opacity: 1;
+}
+/* El autocompletado de Chrome no debe pintar los campos de celeste. */
+input:-webkit-autofill {
+  -webkit-text-fill-color: var(--bp-ink);
+  transition: background-color 9999s ease-out;
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--bp-blue);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Cambio de tema: la vista nueva aparece dentro de un círculo que crece desde el botón. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
+  animation: bp-theme-reveal 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes bp-theme-reveal {
+  from {
+    clip-path: circle(0px at var(--bp-vt-x, 100%) var(--bp-vt-y, 0%));
+  }
+  to {
+    clip-path: circle(var(--bp-vt-r, 150vmax) at var(--bp-vt-x, 100%) var(--bp-vt-y, 0%));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+/* Cuerpo HTML de una comunicación (ya saneado en la API). */
+.bp-html p {
+  margin: 0 0 0.9em;
+}
+.bp-html a {
+  color: var(--bp-blue);
+  text-underline-offset: 3px;
+}
+.bp-html ul,
+.bp-html ol {
+  padding-left: 1.3em;
+  margin: 0 0 0.9em;
+}
+.bp-html img {
+  max-width: 100%;
+  height: auto;
+}
+.bp-html table {
+  border-collapse: collapse;
+  max-width: 100%;
+}
+.bp-html td,
+.bp-html th {
+  border: 1px solid var(--bp-line);
+  padding: 4px 8px;
+}
+
+/* Landing: la notificación de la escena semanal entra desde arriba. */
+@keyframes bp-push-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

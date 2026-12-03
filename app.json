@@ -1,0 +1,87 @@
+{
+  "expo": {
+    "name": "Betel+",
+    "slug": "betel-plus",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "scheme": "betelplus",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F5F2EA",
+    "android": {
+      "package": "com.luiscruzga.betelplus",
+      "adaptiveIcon": {
+        "backgroundColor": "#F5F2EA",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "softwareKeyboardLayoutMode": "resize",
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.REQUEST_INSTALL_PACKAGES"
+      ]
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Betel+",
+      "shortName": "Betel+",
+      "lang": "es-CL",
+      "description": "La libreta de notas del portal Betel Colegios, con avisos y promedios a la vista.",
+      "themeColor": "#F5F2EA",
+      "backgroundColor": "#F5F2EA"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F5F2EA",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120,
+          "dark": {
+            "backgroundColor": "#0F1F1A",
+            "image": "./assets/images/splash-icon.png"
+          }
+        }
+      ],
+      "expo-secure-store",
+      "expo-background-task",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#1F3FBF",
+          "defaultChannel": "novedades"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Betel+ usa tu ubicación para marcar el colegio y calcular cuánto falta para llegar."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Betel+ accede a tus fotos para que elijas tu imagen de perfil.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "f663c078-71c2-4898-8e24-acbed0281874"
+      }
+    },
+    "owner": "lcruga"
+  }
+}
