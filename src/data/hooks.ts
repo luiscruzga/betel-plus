@@ -2,8 +2,9 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { useAuth } from '@/auth';
 import { api, type Query } from '@/lib/api';
+import { disableDeviceCalendar, enableDeviceCalendar, getDeviceCalendarLink, syncDeviceCalendar, type DeviceCalendarTarget } from '@/services/deviceCalendar';
 
-import type { AdminStats, AdminUser, Agenda, Annotation, AnnotationTrend, AppNotification, AuditEntry, CalendarEvent, CalendarLink, Grade, GradeDetail, GradeMatrix, Insights, Me, MeetingPrep, Message, MessageDetail, MessageTask, Paged, Period, Profile, PublicConfig, Report, Role, Settings, Summary, Tardy, TardyPatterns, User, EventDetail } from './types';
+import type { AdminStats, AdminUser, Agenda, Annotation, AnnotationTrend, AppNotification, AuditEntry, CalendarEvent, CalendarLink, DeviceCalendarItem, Grade, GradeDetail, GradeMatrix, Insights, Me, MeetingPrep, Message, MessageDetail, MessageTask, Paged, Period, Profile, PublicConfig, Report, Role, Settings, Summary, Tardy, TardyPatterns, User, EventDetail } from './types';
 
 const p = (id: string | null | undefined) => `/v1/profiles/${id}`;
 
@@ -144,6 +145,25 @@ export function useCalendarLinkActions(profileId: string | null | undefined) {
   return {
     create: useMutation({ mutationFn: () => api.post<CalendarLink>(`${p(profileId)}/calendar-link`), onSuccess: set }),
     remove: useMutation({ mutationFn: () => api.del<void>(`${p(profileId)}/calendar-link`), onSuccess: () => set({ url: null, webcalUrl: null }) }),
+  };
+}
+
+/** Pruebas, eventos y pendientes listos para el calendario del teléfono (lo mismo que publica el enlace .ics). */
+export const fetchCalendarItems = (profileId: string) => api.get<{ items: DeviceCalendarItem[] }>(`${p(profileId)}/calendar-items`).then((r) => r.items);
+
+/** Copia al calendario del teléfono: el estado vive en el dispositivo, los datos vienen de la API. */
+export function useDeviceCalendar(profileId: string | null | undefined, enabled = true) {
+  const qc = useQueryClient();
+  const key = ['deviceCalendar', profileId];
+  const done = (r: Awaited<ReturnType<typeof syncDeviceCalendar>>) => qc.setQueryData(key, r?.link ?? null);
+  return {
+    link: useQuery({ queryKey: key, queryFn: () => getDeviceCalendarLink(profileId!), enabled: !!profileId && enabled, staleTime: 0 }),
+    enable: useMutation({
+      mutationFn: async ({ alias, target }: { alias: string; target: DeviceCalendarTarget }) => enableDeviceCalendar(profileId!, alias, target, await fetchCalendarItems(profileId!)),
+      onSuccess: done,
+    }),
+    sync: useMutation({ mutationFn: async () => syncDeviceCalendar(profileId!, await fetchCalendarItems(profileId!)), onSuccess: done }),
+    disable: useMutation({ mutationFn: () => disableDeviceCalendar(profileId!), onSuccess: () => qc.setQueryData(key, null) }),
   };
 }
 

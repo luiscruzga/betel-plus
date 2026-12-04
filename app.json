@@ -2,7 +2,7 @@
   "expo": {
     "name": "Betel+",
     "slug": "betel-plus",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "betelplus",
@@ -48,6 +48,7 @@
         }
       ],
       "expo-secure-store",
+      "expo-calendar",
       "expo-background-task",
       [
         "expo-notifications",

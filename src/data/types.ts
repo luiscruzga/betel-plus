@@ -211,4 +211,6 @@ export type Report = {
   generatedAt: string;
 };
 export type CalendarLink = { url: string | null; webcalUrl: string | null };
+/** Prueba, evento o pendiente para copiar al calendario del teléfono: fechas si es de día completo (fin exclusivo), si no instantes UTC. */
+export type DeviceCalendarItem = { uid: string; title: string; description: string; allDay: boolean; start: string; end: string };
 export type WidgetData = { items: { profileId: string; alias: string; color: string; average: number | null; averageRaw: string; nextEvaluation: { title: string; startsAt: string } | null; unread: number }[]; updatedAt: string };

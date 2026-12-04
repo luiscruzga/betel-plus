@@ -62,4 +62,6 @@ export const KEYS = {
   lastNotifiedId: 'betelplus.lastNotifiedAt',
   queryCache: 'betelplus.queryCache.v1',
   pushToken: 'betelplus.pushToken',
+  /** Prefijo: un registro por alumno con el calendario del teléfono elegido y los eventos copiados. */
+  deviceCalendar: 'betelplus.deviceCalendar',
 } as const;

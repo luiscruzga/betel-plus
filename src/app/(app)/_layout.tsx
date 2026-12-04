@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useAuth } from '@/auth';
 import { ActiveProfileProvider, useActiveProfile } from '@/data/ActiveProfile';
 import { NameRequired } from '@/features/auth/NameRequired';
+import { DeviceCalendarSync } from '@/features/DeviceCalendarSync';
 import { NotificationWatcher } from '@/features/NotificationWatcher';
 import { AutoUpdateCheck } from '@/features/UpdatePrompt';
 import { AppShell } from '@/shell/AppShell';
@@ -28,6 +29,7 @@ function Gate() {
     <AppShell>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'fade', animationDuration: 160 }} />
       <NotificationWatcher />
+      <DeviceCalendarSync />
       <AutoUpdateCheck />
     </AppShell>
   );
