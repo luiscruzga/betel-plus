@@ -38,6 +38,7 @@ export default function MessagesScreen() {
   const list = useListState<Filters>({ sort: { key: 'sentAt', order: 'desc' }, filters: { subject: null, q: '', unread: false, task: '', from: null, to: null } });
   const q = useDebounced(list.filters.q);
   const { data, isLoading, isFetching, error, refetch } = useMessages(active?.id, { ...list.query, q, year, unread: list.filters.unread || undefined, task: list.filters.task || undefined });
+  const pendingTasks = data?.summary?.pendingTasks ?? 0;
 
   if (!active) return null;
   const open = (m: Message) => router.push({ pathname: '/comunicaciones/[id]', params: { id: m.id } });
@@ -59,7 +60,7 @@ export default function MessagesScreen() {
         <FilterBar active={list.activeFilters} onReset={list.reset} primary={<Field kind="search" icon={Search} placeholder="Buscar por asunto" value={list.filters.q} onChangeText={(t) => list.setFilter('q', t)} accessibilityLabel="Buscar comunicaciones por asunto" />}>
           <Select label="Asignatura" value={list.filters.subject ?? ''} onChange={(v) => list.setFilter('subject', v || null)} options={[{ value: '', label: 'Todas' }, ...(subjects ?? []).map((x) => ({ value: x.name, label: titleCase(x.name) }))]} style={{ minWidth: 200 }} />
           <DateRangeField from={list.filters.from} to={list.filters.to} onChange={(r) => list.patchFilters(r)} />
-          <Select label="Pendientes" value={list.filters.task} onChange={(v) => list.setFilter('task', v)} options={[{ value: '' as const, label: 'Todas' }, { value: 'pending' as const, label: 'Pendientes' }, { value: 'done' as const, label: 'Hechas' }]} style={{ minWidth: 160 }} />
+          <Select label="Pendientes" badge={pendingTasks} value={list.filters.task} onChange={(v) => list.setFilter('task', v)} options={[{ value: '' as const, label: 'Todas' }, { value: 'pending' as const, label: 'Pendientes', count: pendingTasks }, { value: 'done' as const, label: 'Hechas' }]} style={{ minWidth: 160 }} />
           <View style={{ minWidth: 190 }}>
             <Toggle label="Solo sin leer" value={list.filters.unread} onChange={(v) => list.setFilter('unread', v)} />
           </View>

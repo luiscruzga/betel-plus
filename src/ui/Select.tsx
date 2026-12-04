@@ -8,10 +8,23 @@ import { radius } from '@/theme/tokens';
 import { Dialog } from './Dialog';
 import { T } from './Text';
 
-export type Option<V extends string | number> = { value: V; label: string; hint?: string };
+export type Option<V extends string | number> = { value: V; label: string; hint?: string; count?: number };
+
+/** Contador redondo (mismo estilo que el de notificaciones). No se muestra si es 0. */
+export function CountBadge({ n }: { n?: number }) {
+  const { c } = useTheme();
+  if (!n) return null;
+  return (
+    <View style={{ minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: 10, backgroundColor: c.mark, alignItems: 'center', justifyContent: 'center' }}>
+      <T v="label" tabular style={{ color: c.markInk, fontSize: 11, lineHeight: 14 }}>
+        {n > 99 ? '99+' : n}
+      </T>
+    </View>
+  );
+}
 
 /** Lista desplegable propia (no usa el <select> del sistema): abre el modal de la app. */
-export function Select<V extends string | number>({ label, title, value, options, onChange, placeholder = 'Seleccionar', style, compact }: { label?: string; title?: string; value: V | null; options: Option<V>[]; onChange: (v: V) => void; placeholder?: string; style?: StyleProp<ViewStyle>; compact?: boolean }) {
+export function Select<V extends string | number>({ label, title, value, options, onChange, placeholder = 'Seleccionar', style, compact, badge }: { label?: string; title?: string; value: V | null; options: Option<V>[]; onChange: (v: V) => void; placeholder?: string; style?: StyleProp<ViewStyle>; compact?: boolean; badge?: number }) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.value === value);
@@ -25,7 +38,7 @@ export function Select<V extends string | number>({ label, title, value, options
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="combobox"
-        accessibilityLabel={`${label ?? title ?? 'Seleccionar'}: ${current?.label ?? placeholder}`}
+        accessibilityLabel={`${label ?? title ?? 'Seleccionar'}: ${current?.label ?? placeholder}${badge ? `, ${badge}` : ''}`}
         style={(s) => [
           { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: compact ? 36 : 48, paddingHorizontal: compact ? 10 : 14, borderWidth: 1, borderRadius: radius.md, borderColor: c.line, backgroundColor: c.surface },
           (s as { hovered?: boolean }).hovered && { borderColor: c.inkFaint },
@@ -33,6 +46,7 @@ export function Select<V extends string | number>({ label, title, value, options
         <T v={compact ? 'smallStrong' : 'body'} color={current ? 'ink' : 'inkFaint'} style={{ flex: 1 }} numberOfLines={1}>
           {current?.label ?? placeholder}
         </T>
+        {badge ? <CountBadge n={badge} /> : null}
         <ChevronDown size={16} color={c.inkFaint} />
       </Pressable>
       <Dialog visible={open} onClose={() => setOpen(false)} title={title ?? label ?? 'Seleccionar'} width={400}>
@@ -57,6 +71,7 @@ export function Select<V extends string | number>({ label, title, value, options
                     </T>
                   ) : null}
                 </View>
+                <CountBadge n={o.count} />
                 {on ? <Check size={18} color={c.blue} /> : null}
               </Pressable>
             );

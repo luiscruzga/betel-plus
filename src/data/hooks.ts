@@ -50,7 +50,7 @@ function usePaged<T, Extra = object>(name: string, profileId: string | null | un
 export const useGrades = (profileId: string | null | undefined, query: Query) => usePaged<Grade>('grades', profileId, '/grades', query);
 export const useAnnotations = (profileId: string | null | undefined, query: Query) => usePaged<Annotation, { summary: { positive: number; negative: number; neutral: number } }>('annotations', profileId, '/annotations', query);
 export const useTardies = (profileId: string | null | undefined, query: Query) => usePaged<Tardy, { summary: { total: number; averageMinutesLate: number | null } }>('tardies', profileId, '/tardies', query);
-export const useMessages = (profileId: string | null | undefined, query: Query) => usePaged<Message>('messages', profileId, '/messages', query);
+export const useMessages = (profileId: string | null | undefined, query: Query) => usePaged<Message, { summary?: { pendingTasks: number } }>('messages', profileId, '/messages', query);
 
 export function useGradeDetail(profileId: string | null | undefined, gradeId: string | null) {
   return useQuery({ queryKey: ['gradeDetail', profileId, gradeId], queryFn: () => api.get<GradeDetail>(`${p(profileId)}/grades/${gradeId}/detail`), enabled: !!profileId && !!gradeId, staleTime: 600_000 });

@@ -112,9 +112,9 @@ function NextDay({ a }: { a: Agenda }) {
   );
 }
 
-function TaskRow({ t, onDone, onOpen, busy }: { t: Message; onDone: () => void; onOpen: () => void; busy: boolean }) {
+function TaskRow({ t, today, onDone, onOpen, busy }: { t: Message; today: string; onDone: () => void; onOpen: () => void; busy: boolean }) {
   const { c } = useTheme();
-  const late = t.task?.dueOn && t.task.dueOn < new Date().toISOString().slice(0, 10);
+  const late = !!t.task?.dueOn && t.task.dueOn < today;
   return (
     <Row>
       <IconButton icon={Check} label={`Marcar como hecho: ${t.task?.label || t.title}`} onPress={busy ? undefined : onDone} color={c.green} />
@@ -239,10 +239,10 @@ export default function WeekScreen() {
           <NextDay a={data} />
         </Block>
         <Block index={1} basis={340}>
-          <SectionTitle title="Pendientes" hint="Lo que piden las comunicaciones: firmar, llevar, pagar o entregar." right={<Button label="Comunicaciones" iconRight={ArrowRight} variant="ghost" size="sm" onPress={() => router.push('/comunicaciones')} />} />
+          <SectionTitle title={data.tasks.length ? `Pendientes (${data.tasks.length})` : 'Pendientes'} hint="Lo que piden las comunicaciones: firmar, llevar, pagar o entregar." right={<Button label="Comunicaciones" iconRight={ArrowRight} variant="ghost" size="sm" onPress={() => router.push('/comunicaciones')} />} />
           {data.tasks.length ? (
             data.tasks.map((t) => (
-              <TaskRow key={t.id} t={t} busy={setTask.isPending} onOpen={() => router.push({ pathname: '/comunicaciones/[id]', params: { id: t.id } })} onDone={() => void run({ messageId: t.id, status: 'done' }, 'Marcado como hecho.')} />
+              <TaskRow key={t.id} t={t} today={data.today} busy={setTask.isPending} onOpen={() => router.push({ pathname: '/comunicaciones/[id]', params: { id: t.id } })} onDone={() => void run({ messageId: t.id, status: 'done' }, 'Marcado como hecho.')} />
             ))
           ) : (
             <T color="inkSoft">{data.suggestions.length ? 'Nada pendiente todavía. Agrega lo que te sirva de las sugerencias.' : 'Nada pendiente.'}</T>
