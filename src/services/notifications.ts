@@ -7,7 +7,7 @@ import type { AppNotification } from '@/data/types';
 import { api } from '@/lib/api';
 import { KEYS, kv } from '@/lib/storage';
 
-export type PushStatus = 'granted' | 'denied' | 'undetermined' | 'unsupported';
+export type PushStatus = 'granted' | 'denied' | 'undetermined' | 'unsupported' | 'off';
 
 export const CHANNEL_ID = 'novedades';
 
@@ -32,11 +32,19 @@ export async function getPushStatus(): Promise<PushStatus> {
   return status === 'granted' ? 'granted' : status === 'denied' ? 'denied' : 'undetermined';
 }
 
+/** Estado para mostrar en Ajustes: con permiso del sistema pero apagadas por el usuario cuenta como 'off'. */
+export async function getPushSetting(): Promise<PushStatus> {
+  const status = await getPushStatus();
+  return status === 'granted' && (await kv.get<boolean>(KEYS.pushOptOut, false)) ? 'off' : status;
+}
+
 /**
  * Pide permiso y registra el dispositivo en la API. El token de Expo necesita Firebase configurado
  * (google-services.json); si no lo está, quedan las notificaciones locales del sondeo en segundo plano.
  */
-export async function enablePush(): Promise<{ status: PushStatus; remote: boolean }> {
+export async function enablePush(opts: { auto?: boolean } = {}): Promise<{ status: PushStatus; remote: boolean }> {
+  if (opts.auto && (await kv.get<boolean>(KEYS.pushOptOut, false))) return { status: await getPushStatus(), remote: false };
+  await kv.remove(KEYS.pushOptOut);
   await ensureChannel();
   let { status } = await Notifications.getPermissionsAsync();
   if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
@@ -58,6 +66,7 @@ export async function enablePush(): Promise<{ status: PushStatus; remote: boolea
 }
 
 export async function disablePush() {
+  await kv.set(KEYS.pushOptOut, true);
   const token = await kv.get<string | null>(KEYS.pushToken, null);
   if (token) {
     await api.del('/v1/push/subscriptions', { token }).catch(() => {});

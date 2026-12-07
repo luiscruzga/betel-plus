@@ -62,6 +62,8 @@ export const KEYS = {
   lastNotifiedId: 'betelplus.lastNotifiedAt',
   queryCache: 'betelplus.queryCache.v1',
   pushToken: 'betelplus.pushToken',
+  /** El usuario apagó las notificaciones en Ajustes: no se renuevan solas al abrir la app. */
+  pushOptOut: 'betelplus.pushOptOut',
   /** Prefijo: un registro por alumno con el calendario del teléfono elegido y los eventos copiados. */
   deviceCalendar: 'betelplus.deviceCalendar',
 } as const;

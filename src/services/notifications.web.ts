@@ -2,7 +2,7 @@ import type { AppNotification, PublicConfig } from '@/data/types';
 import { api } from '@/lib/api';
 import { KEYS, kv } from '@/lib/storage';
 
-export type PushStatus = 'granted' | 'denied' | 'undetermined' | 'unsupported';
+export type PushStatus = 'granted' | 'denied' | 'undetermined' | 'unsupported' | 'off';
 
 export const CHANNEL_ID = 'novedades';
 
@@ -11,6 +11,12 @@ const supported = () => typeof window !== 'undefined' && 'Notification' in windo
 export async function getPushStatus(): Promise<PushStatus> {
   if (!supported()) return 'unsupported';
   return Notification.permission === 'granted' ? 'granted' : Notification.permission === 'denied' ? 'denied' : 'undetermined';
+}
+
+/** Estado para mostrar en Ajustes: con permiso del sistema pero apagadas por el usuario cuenta como 'off'. */
+export async function getPushSetting(): Promise<PushStatus> {
+  const status = await getPushStatus();
+  return status === 'granted' && (await kv.get<boolean>(KEYS.pushOptOut, false)) ? 'off' : status;
 }
 
 function urlBase64ToUint8Array(base64: string) {
@@ -29,7 +35,9 @@ async function registration() {
 }
 
 /** Permiso del navegador + suscripción Web Push si la API publica una clave VAPID. */
-export async function enablePush(): Promise<{ status: PushStatus; remote: boolean }> {
+export async function enablePush(opts: { auto?: boolean } = {}): Promise<{ status: PushStatus; remote: boolean }> {
+  if (opts.auto && (await kv.get<boolean>(KEYS.pushOptOut, false))) return { status: await getPushStatus(), remote: false };
+  await kv.remove(KEYS.pushOptOut);
   if (!supported()) return { status: 'unsupported', remote: false };
   const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
   if (permission !== 'granted') return { status: permission === 'denied' ? 'denied' : 'undetermined', remote: false };
@@ -53,6 +61,7 @@ export async function enablePush(): Promise<{ status: PushStatus; remote: boolea
 }
 
 export async function disablePush() {
+  await kv.set(KEYS.pushOptOut, true);
   const token = await kv.get<string | null>(KEYS.pushToken, null);
   try {
     const reg = await navigator.serviceWorker?.getRegistration();

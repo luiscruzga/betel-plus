@@ -12,7 +12,8 @@
 # - APP_DOTENV (obligatorio): contenido completo del `.env` de la app (solo variables EXPO_PUBLIC_*, se incrustan en el APK).
 # - GOOGLE_SERVICES_JSON (opcional): contenido de `google-services.json` (Firebase, push remoto). Sin él la app
 #   avisa con el sondeo en segundo plano.
-# Ambos ficheros están ignorados por git y se reconstruyen en el runner antes de compilar.
+# Ambos ficheros están ignorados por git y se reconstruyen en el runner antes de compilar. EAS sube el proyecto
+# según .easignore (no .gitignore), que deja pasar google-services.json; si no, el APK sale sin Firebase.
 name: Android APK
 
 on:
@@ -128,6 +129,16 @@ jobs:
           unzip -p "betel-plus-v${{ steps.version.outputs.version }}.apk" assets/index.android.bundle | strings | grep -qF "$API_URL" \
             || { echo "::error::El APK no contiene EXPO_PUBLIC_API_URL: no podría conectarse con la API."; exit 1; }
           echo "El APK apunta a la API configurada."
+
+      - name: Verificar Firebase dentro del APK
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [[ -z "$GOOGLE_SERVICES_JSON" ]]; then exit 0; fi
+          SENDER=$(node -p "require('./google-services.json').project_info.project_number")
+          unzip -p "betel-plus-v${{ steps.version.outputs.version }}.apk" resources.arsc | strings | grep -qF "$SENDER" \
+            || { echo "::error::El APK no incluye la configuración de Firebase: no recibirá push remoto."; exit 1; }
+          echo "El APK incluye Firebase (push remoto)."
 
       - uses: actions/upload-artifact@v4
         with:

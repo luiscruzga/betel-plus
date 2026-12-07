@@ -9,7 +9,7 @@ import type { AppNotification, Paged } from '@/data/types';
 import { api } from '@/lib/api';
 import { KEYS, kv } from '@/lib/storage';
 import { registerBackgroundSync } from '@/services/background';
-import { getPushStatus, onNotificationOpened, presentLocal, setBadge } from '@/services/notifications';
+import { enablePush, getPushStatus, onNotificationOpened, presentLocal, setBadge } from '@/services/notifications';
 import { routeForKind } from '@/shell/nav';
 import { useFeedback } from '@/ui';
 
@@ -28,9 +28,14 @@ export function NotificationWatcher() {
   const { data: unread } = useUnreadCount();
   const previous = useRef<number | null>(null);
 
-  // Con permiso de notificaciones, deja programado el sondeo para cuando la app esté cerrada.
+  // Con permiso de notificaciones, renueva el registro del push remoto (el token puede cambiar o faltar si una
+  // versión anterior no lo obtuvo) y deja programado el sondeo para cuando la app esté cerrada.
   useEffect(() => {
-    void getPushStatus().then((status) => (status === 'granted' ? registerBackgroundSync() : false));
+    void getPushStatus().then(async (status) => {
+      if (status !== 'granted' || (await kv.get<boolean>(KEYS.pushOptOut, false))) return;
+      await enablePush({ auto: true }).catch(() => {});
+      await registerBackgroundSync();
+    });
   }, []);
 
   useEffect(() => {

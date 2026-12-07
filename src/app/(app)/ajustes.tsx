@@ -9,7 +9,7 @@ import { api, errorMessage } from '@/lib/api';
 import { config } from '@/lib/config';
 import { getCurrentCoords } from '@/services/location';
 import { registerBackgroundSync, unregisterBackgroundSync } from '@/services/background';
-import { disablePush, enablePush, getPushStatus, type PushStatus } from '@/services/notifications';
+import { disablePush, enablePush, getPushSetting, type PushStatus } from '@/services/notifications';
 import { autoUpdate, checkForUpdate, type UpdateInfo } from '@/services/updates';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius } from '@/theme/tokens';
@@ -34,6 +34,7 @@ const PUSH_COPY: Record<PushStatus, string> = {
   granted: 'Activadas en este dispositivo.',
   denied: 'Bloqueadas. Actívalas desde los ajustes del sistema o del navegador para este sitio.',
   undetermined: 'Aún no has dado permiso en este dispositivo.',
+  off: 'Desactivadas en este dispositivo.',
   unsupported: 'Este navegador no admite notificaciones.',
 };
 
@@ -50,7 +51,7 @@ export default function SettingsScreen() {
   const [locBusy, setLocBusy] = useState(false);
 
   useEffect(() => {
-    void getPushStatus().then(setPush);
+    void getPushSetting().then(setPush);
     void autoUpdate.get().then(setAuto);
   }, []);
 
@@ -68,7 +69,7 @@ export default function SettingsScreen() {
       if (push === 'granted') {
         await disablePush();
         await unregisterBackgroundSync();
-        setPush(await getPushStatus());
+        setPush(await getPushSetting());
         toast('Notificaciones desactivadas en este dispositivo.', 'info');
       } else {
         const r = await enablePush();
