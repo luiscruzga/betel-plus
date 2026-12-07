@@ -64,6 +64,8 @@ export const KEYS = {
   pushToken: 'betelplus.pushToken',
   /** El usuario apagó las notificaciones en Ajustes: no se renuevan solas al abrir la app. */
   pushOptOut: 'betelplus.pushOptOut',
+  /** Versión de la app en la que ya se pidió el permiso de notificaciones al abrir (se pide una vez por versión). */
+  pushAskedVersion: 'betelplus.pushAskedVersion',
   /** Prefijo: un registro por alumno con el calendario del teléfono elegido y los eventos copiados. */
   deviceCalendar: 'betelplus.deviceCalendar',
 } as const;

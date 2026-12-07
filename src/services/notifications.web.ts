@@ -13,11 +13,32 @@ export async function getPushStatus(): Promise<PushStatus> {
   return Notification.permission === 'granted' ? 'granted' : Notification.permission === 'denied' ? 'denied' : 'undetermined';
 }
 
-/** Estado para mostrar en Ajustes: con permiso del sistema pero apagadas por el usuario cuenta como 'off'. */
+/** Estado para mostrar en Ajustes: con permiso del navegador pero apagadas por el usuario cuenta como 'off'. */
 export async function getPushSetting(): Promise<PushStatus> {
   const status = await getPushStatus();
   return status === 'granted' && (await kv.get<boolean>(KEYS.pushOptOut, false)) ? 'off' : status;
 }
+
+/**
+ * En el navegador el permiso solo se puede pedir tras un toque del usuario (si no, el navegador lo bloquea o lo
+ * silencia), así que al abrir solo se renueva la suscripción cuando ya hay permiso.
+ */
+export async function askPushOnLaunch(): Promise<PushStatus> {
+  if (await kv.get<boolean>(KEYS.pushOptOut, false)) return 'off';
+  const status = await getPushStatus();
+  return status === 'granted' ? (await enablePush({ auto: true })).status : status;
+}
+
+export const PUSH_SETTINGS_STEPS = [
+  'Toca el ícono a la izquierda de la dirección del sitio (candado o ajustes).',
+  'Entra a «Permisos» o «Configuración del sitio».',
+  'En «Notificaciones», elige «Permitir».',
+  'Recarga la página: verás «Activadas en este dispositivo».',
+];
+export const PUSH_SETTINGS_FALLBACK = 'El navegador no deja abrir esta pantalla desde la página; los nombres cambian un poco entre navegadores.';
+export const canOpenPushSettings = false;
+
+export async function openPushSettings() {}
 
 function urlBase64ToUint8Array(base64: string) {
   const padded = (base64 + '='.repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');

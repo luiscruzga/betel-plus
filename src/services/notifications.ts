@@ -1,7 +1,9 @@
+import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
+import * as IntentLauncher from 'expo-intent-launcher';
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import type { AppNotification } from '@/data/types';
 import { api } from '@/lib/api';
@@ -32,10 +34,50 @@ export async function getPushStatus(): Promise<PushStatus> {
   return status === 'granted' ? 'granted' : status === 'denied' ? 'denied' : 'undetermined';
 }
 
-/** Estado para mostrar en Ajustes: con permiso del sistema pero apagadas por el usuario cuenta como 'off'. */
+/**
+ * Estado para mostrar en Ajustes: con permiso del sistema pero apagadas por el usuario cuenta como 'off'; un rechazo
+ * que todavía se puede volver a preguntar cuenta como 'undetermined'. 'denied' queda solo para el bloqueo definitivo,
+ * que únicamente se deshace desde los ajustes del sistema.
+ */
 export async function getPushSetting(): Promise<PushStatus> {
-  const status = await getPushStatus();
-  return status === 'granted' && (await kv.get<boolean>(KEYS.pushOptOut, false)) ? 'off' : status;
+  const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+  if (status === 'granted') return (await kv.get<boolean>(KEYS.pushOptOut, false)) ? 'off' : 'granted';
+  return status === 'denied' && !canAskAgain ? 'denied' : 'undetermined';
+}
+
+/**
+ * Al abrir la app (recién instalada o actualizada) pide el permiso de notificaciones una vez por versión, salvo que
+ * el usuario las haya apagado en Ajustes o el sistema ya no deje preguntar. Con permiso, registra el push remoto.
+ */
+export async function askPushOnLaunch(): Promise<PushStatus> {
+  if (await kv.get<boolean>(KEYS.pushOptOut, false)) return 'off';
+  const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+  if (status === 'granted') return (await enablePush({ auto: true })).status;
+  const version = Application.nativeApplicationVersion ?? 'dev';
+  if (!canAskAgain || (await kv.get<string | null>(KEYS.pushAskedVersion, null)) === version) return status === 'denied' ? 'denied' : 'undetermined';
+  await kv.set(KEYS.pushAskedVersion, version);
+  return (await enablePush({ auto: true })).status;
+}
+
+/** Pasos para activarlas a mano cuando el sistema las bloqueó. */
+export const PUSH_SETTINGS_STEPS = [
+  'Toca «Abrir ajustes de notificaciones».',
+  'Activa «Mostrar notificaciones» (en algunos teléfonos dice «Permitir notificaciones»).',
+  'Revisa que «Novedades del colegio» también esté activado.',
+  'Vuelve a Betel+: verás «Activadas en este dispositivo».',
+];
+export const PUSH_SETTINGS_FALLBACK = 'Si el botón no abre la pantalla correcta, entra a Ajustes del teléfono › Apps › Betel+ › Notificaciones.';
+export const canOpenPushSettings = true;
+
+/** Abre directo los ajustes de notificaciones de Betel+ (o los de la app si el teléfono no admite esa pantalla). */
+export async function openPushSettings() {
+  try {
+    await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.APP_NOTIFICATION_SETTINGS, {
+      extra: { 'android.provider.extra.APP_PACKAGE': Application.applicationId },
+    });
+  } catch {
+    await Linking.openSettings();
+  }
 }
 
 /**

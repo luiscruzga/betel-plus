@@ -1,6 +1,6 @@
-import { BellRing, Check, Download, MapPin, Monitor, Moon, Send, Sun } from 'lucide-react-native';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Platform, Pressable, View, type GestureResponderEvent } from 'react-native';
+import { BellRing, Check, Download, ExternalLink, MapPin, Monitor, Moon, Send, Sun } from 'lucide-react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AppState, Platform, Pressable, View, type GestureResponderEvent } from 'react-native';
 
 import { useMe, useUpdateSettings } from '@/data/hooks';
 import type { Settings } from '@/data/types';
@@ -9,11 +9,11 @@ import { api, errorMessage } from '@/lib/api';
 import { config } from '@/lib/config';
 import { getCurrentCoords } from '@/services/location';
 import { registerBackgroundSync, unregisterBackgroundSync } from '@/services/background';
-import { disablePush, enablePush, getPushSetting, type PushStatus } from '@/services/notifications';
+import { canOpenPushSettings, disablePush, enablePush, getPushSetting, openPushSettings, PUSH_SETTINGS_FALLBACK, PUSH_SETTINGS_STEPS, type PushStatus } from '@/services/notifications';
 import { autoUpdate, checkForUpdate, type UpdateInfo } from '@/services/updates';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius } from '@/theme/tokens';
-import { Button, Screen, SectionTitle, SkeletonLines, T, TimeField, Toggle, useFeedback } from '@/ui';
+import { Button, Dialog, Screen, SectionTitle, SkeletonLines, T, TimeField, Toggle, useFeedback } from '@/ui';
 
 function Group({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -32,7 +32,7 @@ const THEMES = [
 
 const PUSH_COPY: Record<PushStatus, string> = {
   granted: 'Activadas en este dispositivo.',
-  denied: 'Bloqueadas. Actívalas desde los ajustes del sistema o del navegador para este sitio.',
+  denied: 'Bloqueadas en los ajustes del sistema. Te mostramos cómo activarlas.',
   undetermined: 'Aún no has dado permiso en este dispositivo.',
   off: 'Desactivadas en este dispositivo.',
   unsupported: 'Este navegador no admite notificaciones.',
@@ -45,6 +45,8 @@ export default function SettingsScreen() {
   const update = useUpdateSettings();
   const [push, setPush] = useState<PushStatus>('undetermined');
   const [pushBusy, setPushBusy] = useState(false);
+  const [pushSteps, setPushSteps] = useState(false);
+  const fromSettings = useRef(false);
   const [auto, setAuto] = useState(true);
   const [checking, setChecking] = useState(false);
   const [info, setInfo] = useState<UpdateInfo | null>(null);
@@ -54,6 +56,34 @@ export default function SettingsScreen() {
     void getPushSetting().then(setPush);
     void autoUpdate.get().then(setAuto);
   }, []);
+
+  // Al volver de los ajustes del sistema se relee el permiso; si se activó desde los pasos, se registra el push.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      void (async () => {
+        const st = await getPushSetting();
+        if (fromSettings.current && (st === 'granted' || st === 'off')) {
+          fromSettings.current = false;
+          const r = await enablePush().catch(() => null);
+          if (r?.status === 'granted') {
+            await registerBackgroundSync();
+            setPushSteps(false);
+            setPush('granted');
+            toast('Notificaciones activadas.', 'success');
+            return;
+          }
+        }
+        setPush(st);
+      })();
+    });
+    return () => sub.remove();
+  }, [toast]);
+
+  const goToPushSettings = async () => {
+    fromSettings.current = true;
+    await openPushSettings();
+  };
 
   const s = me?.settings;
   const patch = (p: Partial<Settings>) => update.mutate(p, { onError: (e) => toast(errorMessage(e), 'error') });
@@ -76,7 +106,10 @@ export default function SettingsScreen() {
         setPush(r.status);
         if (r.status === 'granted') await registerBackgroundSync();
         if (r.status === 'granted') toast(r.remote ? 'Notificaciones activadas.' : 'Notificaciones activadas. Llegarán mientras la app revise el portal en segundo plano.', 'success');
-        else toast(PUSH_COPY[r.status], 'error');
+        else if (r.status === 'denied') {
+          setPush(await getPushSetting());
+          setPushSteps(true);
+        } else toast(PUSH_COPY[r.status], 'error');
       }
     } catch (e) {
       toast(errorMessage(e), 'error');
@@ -145,7 +178,11 @@ export default function SettingsScreen() {
           <T v="small" style={{ flex: 1, minWidth: 180 }}>
             {PUSH_COPY[push]}
           </T>
-          {push === 'unsupported' ? null : <Button label={push === 'granted' ? 'Desactivar aquí' : 'Activar notificaciones'} size="sm" variant={push === 'granted' ? 'secondary' : 'primary'} onPress={togglePush} loading={pushBusy} disabled={push === 'denied'} />}
+          {push === 'unsupported' ? null : push === 'denied' ? (
+            <Button label="Cómo activarlas" size="sm" onPress={() => setPushSteps(true)} />
+          ) : (
+            <Button label={push === 'granted' ? 'Desactivar aquí' : 'Activar notificaciones'} size="sm" variant={push === 'granted' ? 'secondary' : 'primary'} onPress={togglePush} loading={pushBusy} />
+          )}
           {push === 'granted' ? <Button label="Probar" icon={Send} size="sm" variant="ghost" onPress={testPush} /> : null}
         </View>
         {isLoading || !s ? (
@@ -227,6 +264,7 @@ export default function SettingsScreen() {
         )}
       </Group>
       <UpdateDialog info={info} onClose={() => setInfo(null)} />
+      <PushStepsDialog visible={pushSteps} onClose={() => setPushSteps(false)} onOpenSettings={() => void goToPushSettings()} />
     </Screen>
   );
 }
@@ -278,5 +316,46 @@ function ReminderDays({ value, onChange }: { value: number[]; onChange: (days: n
         );
       })}
     </View>
+  );
+}
+
+/** Paso a paso para activar las notificaciones cuando el sistema (o el navegador) las tiene bloqueadas. */
+function PushStepsDialog({ visible, onClose, onOpenSettings }: { visible: boolean; onClose: () => void; onOpenSettings: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Dialog
+      visible={visible}
+      onClose={onClose}
+      title="Activar notificaciones"
+      subtitle="Están bloqueadas para Betel+ en este dispositivo."
+      footer={
+        canOpenPushSettings ? (
+          <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+            <Button label="Ahora no" variant="ghost" onPress={onClose} />
+            <Button label="Abrir ajustes de notificaciones" icon={ExternalLink} onPress={onOpenSettings} />
+          </View>
+        ) : (
+          <Button label="Entendido" onPress={onClose} style={{ alignSelf: 'flex-end' }} />
+        )
+      }>
+      <View style={{ gap: 14 }}>
+        <T color="inkSoft">Sin ellas no te llegan las notas nuevas, las comunicaciones ni los resúmenes de la semana.</T>
+        <View style={{ gap: 12 }} accessibilityRole="list">
+          {PUSH_SETTINGS_STEPS.map((step, i) => (
+            <View key={step} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+              <View style={{ width: 26, height: 26, borderRadius: radius.pill, backgroundColor: c.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
+                <T v="smallStrong" color="blue">
+                  {i + 1}
+                </T>
+              </View>
+              <T style={{ flex: 1, paddingTop: 2 }}>{step}</T>
+            </View>
+          ))}
+        </View>
+        <T v="small" color="inkSoft">
+          {PUSH_SETTINGS_FALLBACK}
+        </T>
+      </View>
+    </Dialog>
   );
 }
