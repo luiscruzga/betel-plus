@@ -4,7 +4,7 @@ import { AppState, Platform, View } from 'react-native';
 
 import { errorMessage } from '@/lib/api';
 import { fmtInstant } from '@/lib/format';
-import { autoUpdate, cancelDownload, checkForUpdate, downloadApk, installApk, openReleasePage, prefetchApk, type UpdateInfo } from '@/services/updates';
+import { autoUpdate, cancelDownload, checkForUpdate, downloadApk, downloadedApk, installApk, openReleasePage, type UpdateInfo } from '@/services/updates';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button, Dialog, T, useFeedback } from '@/ui';
 
@@ -65,9 +65,13 @@ export function UpdateDialog({ info, onClose }: { info: UpdateInfo | null; onClo
   );
 }
 
+/** Solo la primera revisión de cada arranque ignora el intervalo de una hora: al volver a la app se respeta. */
+let checkedThisLaunch = false;
+
 /**
- * Actualización automática en Android: al abrir la app y al volver a ella revisa (como máximo una vez por hora)
- * si hay un release más nuevo en GitHub, descarga la APK en segundo plano y ofrece instalarla.
+ * Actualización automática en Android: cada vez que la app arranca desde cero revisa si hay un release más nuevo en
+ * GitHub y ofrece instalarlo de inmediato; al volver a la app desde segundo plano revisa como máximo una vez por hora.
+ * La APK se descarga al aceptar (con progreso), salvo que ya esté descargada de antes.
  * Android no permite instalar sin que la persona confirme, así que el último paso siempre es un toque.
  */
 export function AutoUpdateCheck() {
@@ -80,10 +84,12 @@ export function AutoUpdateCheck() {
       if (busy || !(await autoUpdate.get())) return;
       busy = true;
       try {
-        const result = await checkForUpdate(false);
+        const force = !checkedThisLaunch;
+        checkedThisLaunch = true;
+        const result = await checkForUpdate(force);
         if (!result.hasUpdate) return;
-        const localUri = (await prefetchApk(result)) ?? undefined;
-        if (!cancelled) setInfo({ ...result, localUri });
+        const localUri = (await downloadedApk(result.latestVersion)) ?? undefined;
+        if (!cancelled) setInfo((open) => open ?? { ...result, localUri });
       } finally {
         busy = false;
       }

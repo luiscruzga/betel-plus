@@ -252,7 +252,7 @@ export default function SettingsScreen() {
       <Group title="Versión" hint={`Betel+ ${config.appVersion}${Platform.OS === 'web' ? ' · la web siempre carga la última versión' : ''}`}>
         {Platform.OS === 'android' ? (
           <>
-            <Toggle label="Actualizar automáticamente" description="Al abrir la app revisa GitHub, descarga la versión nueva en segundo plano y te pide confirmar la instalación." value={auto} onChange={(v) => { setAuto(v); void autoUpdate.set(v); }} />
+            <Toggle label="Actualizar automáticamente" description="Cada vez que abres la app revisa si hay una versión nueva y te ofrece instalarla de inmediato." value={auto} onChange={(v) => { setAuto(v); void autoUpdate.set(v); }} />
             <View style={{ flexDirection: 'row' }}>
               <Button label="Buscar actualización ahora" icon={Download} variant="secondary" onPress={check} loading={checking} />
             </View>

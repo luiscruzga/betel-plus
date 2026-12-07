@@ -9,6 +9,7 @@ import { useAuth } from '@/auth';
 import { useCreateProfile, useDeleteProfile, useSyncProfile, useUpdateProfile } from '@/data/hooks';
 import type { Profile } from '@/data/types';
 import { AvatarPicker } from '@/features/AvatarPicker';
+import { useSyncAll } from '@/features/SyncButton';
 import { emptyPortalForm, PortalFields, portalHost, portalPassword, validatePortalForm } from '@/features/PortalFields';
 import { errorMessage } from '@/lib/api';
 import { fmtAgo, fmtRunBody, titleCase } from '@/lib/format';
@@ -241,6 +242,7 @@ export default function ProfilesScreen() {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Profile | null>(null);
   const [avatarFor, setAvatarFor] = useState<Profile | null>(null);
+  const syncAll = useSyncAll();
 
   useEffect(() => {
     if (params.nuevo) {
@@ -250,7 +252,14 @@ export default function ProfilesScreen() {
   }, [params.nuevo, router]);
 
   return (
-    <Screen title="Alumnos" subtitle="El alumno con que ingresaste y los que agregues después. Cambia entre ellos desde la cabecera." right={profiles.length ? <Button label="Agregar alumno" icon={Plus} onPress={() => setAdding(true)} /> : null}>
+    <Screen title="Alumnos" subtitle="El alumno con que ingresaste y los que agregues después. Cambia entre ellos desde la cabecera." right={
+        profiles.length ? (
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            {profiles.length > 1 ? <Button label="Sincronizar todos" icon={RefreshCw} variant="secondary" onPress={() => void syncAll.run()} loading={syncAll.pending} /> : null}
+            <Button label="Agregar alumno" icon={Plus} onPress={() => setAdding(true)} />
+          </View>
+        ) : null
+      }>
       {profiles.length === 0 ? (
         <EmptyState
           icon={UserRound}

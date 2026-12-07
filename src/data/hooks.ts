@@ -235,6 +235,14 @@ export function useSyncProfile() {
   return useMutation({ mutationFn: (id: string) => api.post<SyncResult>(`/v1/profiles/${id}/sync`), onSettled: (_, __, id) => invalidateProfileData(qc, id) });
 }
 
+export type SyncAllResult = { profiles: Profile[]; created: SyncResult['created']; results: { profileId: string; status: 'ok' | 'error' | 'skipped'; created: SyncResult['created'] }[] };
+
+/** Sincroniza a todos los alumnos de la cuenta, uno tras otro, en una sola llamada. */
+export function useSyncAllProfiles() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: () => api.post<SyncAllResult>('/v1/profiles/sync'), onSettled: () => invalidateProfileData(qc) });
+}
+
 // ── Cuenta y ajustes ──────────────────────────────────────────────────────────
 
 export function useUpdateSettings() {

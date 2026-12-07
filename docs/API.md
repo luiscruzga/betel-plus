@@ -66,6 +66,7 @@ Recordatorios: cada 5 minutos (y en `POST /v1/internal/sync-all`) la API revisa 
 - `PATCH /v1/profiles/:id` `{ alias?, color?, avatar?, sortOrder?, password?, schoolLat?, schoolLng? }` → `Profile`.
 - `DELETE /v1/profiles/:id` → 204. El perfil de ingreso (el que coincide con `user.schoolHost` y `user.username`) no se puede quitar: 409 `login_profile`; para eso está `DELETE /v1/me`.
 - `POST /v1/profiles/:id/sync` → `{ profile: Profile, created: { grades, annotations, tardies, messages, events } }`. Máximo una vez por minuto por perfil (429).
+- `POST /v1/profiles/sync` → `{ profiles: Profile[], created: { grades, annotations, tardies, messages, events }, results: { profileId, status: 'ok' | 'error' | 'skipped', created }[] }`. Sincroniza a todos los alumnos del usuario, uno tras otro; `created` suma lo nuevo de todos. Se saltan (`skipped`) los que ya se sincronizaron en el último minuto o tienen una sincronización en curso. Máximo una vez por minuto por usuario (429).
 - `PUT /v1/profiles/order` `{ ids: string[] }` → 204.
 
 ## Datos de un perfil (`/v1/profiles/:id/...`)

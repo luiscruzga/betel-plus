@@ -90,19 +90,6 @@ export async function downloadedApk(version: string): Promise<string | null> {
   return info.exists && (info.size ?? 0) >= MIN_APK_BYTES ? fileUri : null;
 }
 
-/** Descarga silenciosa para la actualización automática: devuelve el APK listo, o null si no se pudo. */
-export async function prefetchApk(info: UpdateInfo): Promise<string | null> {
-  if (!info.apkUrl) return null;
-  const existing = await downloadedApk(info.latestVersion);
-  if (existing) return existing;
-  if (active) return null;
-  try {
-    return await downloadApk(info.apkUrl, info.latestVersion, () => {});
-  } catch {
-    return null;
-  }
-}
-
 export async function cancelDownload() {
   try {
     await active?.cancelAsync();
